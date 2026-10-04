@@ -1,30 +1,97 @@
 import React from 'react';
-import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 /**
- * Die Flasche lebt in einem 200x300 Koordinatensystem.
- * Alles andere (schwebende Erinnerungen) rechnet mit denselben Werten
- * und wird ueber die Skalierung in Pixel umgerechnet.
+ * Die Flasche ist die 1:1 uebernommene SVG-Vorlage (600er-System) und
+ * wird per Gruppen-Transform in das App-Koordinatensystem gelegt.
+ * Aufgeteilt in zwei Ebenen, damit die Erinnerungen IM Glas schweben:
+ * hinten Glas + Fluessigkeit, vorne Linien, Lichter, Sockel und Korken.
  */
 export const VB_W = 200;
-export const VB_H = 300;
+export const VB_H = 266;
+export const VB_Y = 30;
 
-/** Innenraum, in dem die Erinnerungen schweben duerfen. */
-export const CAVITY = { cx: 100, cy: 212, rx: 80, ry: 68 };
+/** Innenraum, in dem die Erinnerungen schweben duerfen (App-Koordinaten). */
+export const CAVITY = { cx: 100, cy: 207, rx: 72, ry: 60 };
 
-/** Breiter Bauch: an der weitesten Stelle nutzt das Glas fast die volle Breite. */
+/** 600er-Vorlage -> App-Koordinaten (Flasche mittig, volle Breite). */
+const S = 0.5818;
+const T = `translate(${100 - 300 * S} ${34 - 78 * S}) scale(${S})`;
+
+const INK = '#121921';
+
+/** Aeussere Glas-Silhouette (Korpus samt Hals). */
 const BODY =
-  'M 84 60 C 84 86 34 92 20 140 C 7 178 8 236 34 270 ' +
-  'C 48 286 70 292 100 292 C 130 292 152 286 166 270 ' +
-  'C 192 236 193 178 180 140 C 166 92 116 86 116 60 Z';
-const NECK = 'M 82 30 L 118 30 L 116 62 L 84 62 Z';
-/** Nur die Seitenwaende - die Unterkante des Halses liegt hinter der Schulter. */
-const NECK_EDGES = 'M 82 30 L 84 62 M 118 30 L 116 62';
-const CORK =
-  'M 79 6 C 79 3 82 1 86 1 L 114 1 C 118 1 121 3 121 6 L 120 28 C 120 31 117 33 113 33 ' +
-  'L 87 33 C 83 33 80 31 80 28 Z';
-const SHINE_BODY = 'M 42 130 C 25 172 27 242 47 277 C 29 246 25 170 50 128 Z';
-const SHINE_NECK = 'M 88 36 L 91 36 L 90 60 L 87 60 Z';
+  'M 270 120 C 250 120 240 125 240 135 C 240 145 255 150 260 155 ' +
+  'C 260 160 250 185 235 205 C 200 250 135 290 135 380 ' +
+  'C 135 480 200 520 300 520 C 400 520 465 480 465 380 ' +
+  'C 465 290 400 250 365 205 C 350 185 340 160 340 155 ' +
+  'C 345 150 360 145 360 135 C 360 125 350 120 330 120 Z';
+
+/** Fluessigkeit (auch fuer die innere Abdunklung genutzt). */
+const LIQUID =
+  'M 272 170 C 255 190 245 210 230 230 C 195 275 160 315 160 380 ' +
+  'C 160 460 210 498 300 498 C 390 498 440 460 440 380 ' +
+  'C 440 315 405 275 370 230 C 355 210 345 190 328 170 Z';
+
+/** Grosses Glanzlicht rechts. */
+const SHINE_BIG =
+  'M 365 240 C 400 280 420 330 415 380 C 410 425 385 455 360 465 ' +
+  'C 380 445 398 415 400 375 C 402 330 388 285 365 240 Z';
+
+/** Zweites Glanzlicht links. */
+const SHINE_SECOND =
+  'M 242 200 C 215 240 180 295 175 350 C 172 380 178 410 185 430 ' +
+  'C 178 405 172 375 175 345 C 180 295 212 242 242 200 Z';
+
+/** Glasrand / Hals. */
+const RIM_1 =
+  'M 240 135 C 240 148 255 152 300 152 C 345 152 360 148 360 135 ' +
+  'C 360 122 345 118 300 118 C 255 118 240 122 240 135 Z';
+const RIM_2 = 'M 245 150 C 250 160 270 165 300 165 C 330 165 350 160 355 150';
+
+/** Standsockel. */
+const PEDESTAL =
+  'M 215 490 C 215 490 250 505 300 505 C 350 505 385 490 385 490 ' +
+  'C 395 500 380 515 300 515 C 220 515 205 500 215 490 Z';
+const PEDESTAL_LINE = 'M 225 495 C 255 508 345 508 375 495';
+
+/** Korken: Zapfen im Hals, Kappe, Deckel-Ellipse. */
+const CORK_PLUG = 'M 268 120 L 270 142 C 270 146 330 146 330 142 L 332 120 Z';
+const CORK_MAIN =
+  'M 255 85 L 253 112 C 253 118 347 118 347 112 L 345 85 C 345 78 255 78 255 85 Z';
+
+/** Maserung auf dem Korken. */
+const CORK_TEXTURES = [
+  { d: 'M 265 92 Q 285 95 305 91', opacity: 0.7 },
+  { d: 'M 280 102 Q 310 104 335 99', opacity: 0.7 },
+  { d: 'M 260 105 Q 275 107 290 104', opacity: 0.6 },
+  { d: 'M 275 128 Q 300 131 325 127', opacity: 0.6 },
+];
+
+/** Weisse Lichtkanten (Hals und linke Flanke). */
+const HIGHLIGHT_NECK = 'M 250 135 C 250 128 270 124 300 124';
+const HIGHLIGHT_FLANK = 'M 248 210 C 235 230 200 280 180 340';
+
+/** Funkel-Blaeschen in der Fluessigkeit. */
+const SPARKLES = [
+  { cx: 270, cy: 300, r: 3.5 },
+  { cx: 330, cy: 320, r: 2 },
+  { cx: 240, cy: 350, r: 4.5 },
+  { cx: 360, cy: 360, r: 2.5 },
+  { cx: 290, cy: 380, r: 3.5 },
+  { cx: 220, cy: 400, r: 2 },
+  { cx: 380, cy: 410, r: 3 },
+  { cx: 310, cy: 425, r: 4 },
+  { cx: 250, cy: 445, r: 2.5 },
+  { cx: 340, cy: 450, r: 3.5 },
+  { cx: 280, cy: 470, r: 2 },
+  { cx: 320, cy: 270, r: 2.5 },
+  { cx: 300, cy: 340, r: 1.5 },
+  { cx: 350, cy: 420, r: 1.5 },
+  { cx: 260, cy: 320, r: 2 },
+  { cx: 370, cy: 330, r: 3 },
+];
 
 type Props = { width: number; layer: 'back' | 'front' };
 
@@ -33,56 +100,94 @@ export default function BottleGlass({ width, layer }: Props) {
 
   if (layer === 'back') {
     return (
-      <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>
+      <Svg width={width} height={height} viewBox={`0 ${VB_Y} ${VB_W} ${VB_H}`}>
         <Defs>
-          <LinearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#7C68B8" stopOpacity="0.30" />
-            <Stop offset="0.45" stopColor="#33265E" stopOpacity="0.46" />
-            <Stop offset="1" stopColor="#150E2E" stopOpacity="0.66" />
-          </LinearGradient>
-          <RadialGradient id="innerLight" cx="50%" cy="68%" r="58%">
-            <Stop offset="0" stopColor="#F2B457" stopOpacity="0.34" />
-            <Stop offset="0.6" stopColor="#C77BA8" stopOpacity="0.12" />
-            <Stop offset="1" stopColor="#F2B457" stopOpacity="0" />
+          <RadialGradient id="dropShadow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#2a3859" stopOpacity="0.7" />
+            <Stop offset="0.6" stopColor="#2a3859" stopOpacity="0.3" />
+            <Stop offset="1" stopColor="#2a3859" stopOpacity="0" />
           </RadialGradient>
-          <RadialGradient id="groundGlow" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#F2B457" stopOpacity="0.22" />
-            <Stop offset="1" stopColor="#F2B457" stopOpacity="0" />
+          <RadialGradient id="liquidGrad" cx="45%" cy="55%" r="55%">
+            <Stop offset="0" stopColor="#e2faff" />
+            <Stop offset="0.35" stopColor="#a2f3ed" />
+            <Stop offset="0.7" stopColor="#5be2e5" />
+            <Stop offset="1" stopColor="#32b5ca" />
+          </RadialGradient>
+          <LinearGradient id="glassGlow" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#ffffff" stopOpacity="0.9" />
+            <Stop offset="0.3" stopColor="#c1f3f7" stopOpacity="0.6" />
+            <Stop offset="0.7" stopColor="#7be1ec" stopOpacity="0.3" />
+            <Stop offset="1" stopColor="#ffffff" stopOpacity="0.8" />
+          </LinearGradient>
+          <RadialGradient id="innerShadow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0.7" stopColor="#1b5e72" stopOpacity="0" />
+            <Stop offset="1" stopColor="#1b5e72" stopOpacity="0.45" />
           </RadialGradient>
         </Defs>
 
-        <Ellipse cx="100" cy="294" rx="92" ry="15" fill="url(#groundGlow)" />
-        <Path d={NECK} fill="url(#glass)" />
-        <Path d={BODY} fill="url(#glass)" />
-        <Ellipse cx="100" cy="205" rx="82" ry="92" fill="url(#innerLight)" />
+        <G transform={T}>
+          <Ellipse cx="300" cy="528" rx="175" ry="20" fill="url(#dropShadow)" />
+          <Path d={BODY} fill="url(#glassGlow)" />
+          <Path d={LIQUID} fill="url(#liquidGrad)" />
+          <Path d={LIQUID} fill="url(#innerShadow)" />
+        </G>
       </Svg>
     );
   }
 
   return (
-    <Svg width={width} height={height} viewBox={`0 0 ${VB_W} ${VB_H}`}>
+    <Svg width={width} height={height} viewBox={`0 ${VB_Y} ${VB_W} ${VB_H}`}>
       <Defs>
-        <LinearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#D6C6FF" stopOpacity="0.55" />
-          <Stop offset="0.5" stopColor="#8E7DC4" stopOpacity="0.28" />
-          <Stop offset="1" stopColor="#D6C6FF" stopOpacity="0.5" />
+        <LinearGradient id="corkGrad" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#d7a16c" />
+          <Stop offset="0.25" stopColor="#f3cb98" />
+          <Stop offset="0.65" stopColor="#e2b07b" />
+          <Stop offset="1" stopColor="#b67b48" />
         </LinearGradient>
-        <LinearGradient id="cork" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#8A5F3B" />
-          <Stop offset="0.35" stopColor="#C08A56" />
-          <Stop offset="1" stopColor="#6F4A2C" />
+        <LinearGradient id="corkTopGrad" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#fae1c3" />
+          <Stop offset="1" stopColor="#e2b07b" />
         </LinearGradient>
       </Defs>
 
-      <Path d={BODY} fill="none" stroke="url(#edge)" strokeWidth="1.6" />
-      <Path d={NECK_EDGES} fill="none" stroke="url(#edge)" strokeWidth="1.6" />
-      <Path d={SHINE_BODY} fill="#FFFFFF" opacity="0.16" />
-      <Path d={SHINE_NECK} fill="#FFFFFF" opacity="0.2" />
+      <G transform={T}>
+        {/* Funkel-Blaeschen und Lichter liegen VOR den Erinnerungen (Glas-Effekt). */}
+        <G fill="#ffffff" opacity="0.85">
+          {SPARKLES.map((s, i) => (
+            <Circle key={i} cx={s.cx} cy={s.cy} r={s.r} />
+          ))}
+        </G>
 
-      <Path d={CORK} fill="url(#cork)" />
-      <Path d={CORK} fill="none" stroke="#3E2917" strokeWidth="1" opacity="0.6" />
-      <Path d="M 82 30 L 118 30" stroke="#3E2917" strokeWidth="1" opacity="0.35" />
-      <Ellipse cx="100" cy="31" rx="19" ry="3.6" fill="#C9BBEA" opacity="0.4" />
+        <Path d={SHINE_BIG} fill="#ffffff" opacity="0.88" />
+        <Path d={SHINE_SECOND} fill="#ffffff" opacity="0.6" />
+
+        {/* Umriss der Silhouette (die Fuellung liegt in der hinteren Ebene). */}
+        <Path
+          d={BODY}
+          fill="none"
+          stroke={INK}
+          strokeWidth="5.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+
+        <Path d={RIM_1} fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={RIM_2} fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+
+        <Path d={PEDESTAL} fill="#b3f3f6" stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={PEDESTAL_LINE} fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
+
+        <Path d={CORK_PLUG} fill="url(#corkGrad)" stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d={CORK_MAIN} fill="url(#corkGrad)" stroke={INK} strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+        <Ellipse cx="300" cy="85" rx="45" ry="8" fill="url(#corkTopGrad)" stroke={INK} strokeWidth="3.5" />
+
+        {CORK_TEXTURES.map((t, i) => (
+          <Path key={i} d={t.d} fill="none" stroke="#8c5828" strokeWidth="1.5" opacity={t.opacity} />
+        ))}
+
+        <Path d={HIGHLIGHT_NECK} fill="none" stroke="#ffffff" strokeWidth="2" opacity="0.8" />
+        <Path d={HIGHLIGHT_FLANK} fill="none" stroke="#ffffff" strokeWidth="3" opacity="0.7" strokeLinecap="round" />
+      </G>
     </Svg>
   );
 }

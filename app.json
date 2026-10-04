@@ -7,15 +7,11 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#04020D",
-    "splash": {
-      "backgroundColor": "#04020D",
-      "resizeMode": "contain",
-      "image": "./assets/splash-icon.png"
-    },
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSPhotoLibraryUsageDescription": "Damit du deine Bilder in die Flasche legen kannst."
+        "NSPhotoLibraryUsageDescription": "Damit du deine Bilder in die Flasche legen kannst.",
+        "NSCameraUsageDescription": "Damit du direkt ein Foto in die Flasche legen kannst."
       }
     },
     "android": {
@@ -34,9 +30,20 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Damit du deine Bilder in die Flasche legen kannst."
+          "photosPermission": "Damit du deine Bilder in die Flasche legen kannst.",
+          "cameraPermission": "Damit du direkt ein Foto in die Flasche legen kannst."
         }
-      ]
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#04020D",
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-sharing",
+      "expo-status-bar"
     ]
   }
 }

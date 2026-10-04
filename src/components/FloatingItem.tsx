@@ -40,6 +40,17 @@ function condense(source: string, tiny: boolean): string {
 export default function FloatingItem({ item, index, size, left, top, onPress }: Props) {
   const drift = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(0)).current;
+  const appear = useRef(new Animated.Value(0)).current;
+
+  /** Kugeln schweben nacheinander ein - belohnt besonders das Hineinlegen. */
+  useEffect(() => {
+    const intro = Animated.sequence([
+      Animated.delay(120 + index * 70),
+      Animated.spring(appear, { toValue: 1, friction: 6, tension: 60, useNativeDriver: true }),
+    ]);
+    intro.start();
+    return () => intro.stop();
+  }, [appear, index]);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -73,7 +84,8 @@ export default function FloatingItem({ item, index, size, left, top, onPress }: 
     inputRange: [0, 1],
     outputRange: [index % 2 === 0 ? -2.5 : 2.5, index % 2 === 0 ? 2.5 : -2.5],
   });
-  const scale = press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.88] });
+  const pressScale = press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.88] });
+  const scale = Animated.multiply(appear, pressScale);
 
   return (
     <Animated.View
@@ -85,6 +97,7 @@ export default function FloatingItem({ item, index, size, left, top, onPress }: 
           width: size,
           height: size,
           borderRadius: size / 2,
+          opacity: appear,
           transform: [{ translateX }, { translateY }, { scale }],
           shadowColor: tint[0],
         },

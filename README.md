@@ -3,8 +3,13 @@
 Eine React-Native-App (Expo) für die Dinge, die einen tragen.
 
 Beim ersten Start gibst du deinen Namen ein und wirst damit begrüßt. Danach steht
-eine Hexenflasche im Sternenhimmel: Was du hineinlegst – Bilder, Worte, Ziele –
-schwebt als Leuchtkugel darin und lässt sich jederzeit antippen.
+eine Hexenflasche im Sternenhimmel: Was du hineinlegst – Bilder (aus der Galerie
+oder frisch mit der Kamera aufgenommen), Worte, Ziele – schwebt als Leuchtkugel
+darin und lässt sich jederzeit antippen, bearbeiten oder wieder herausnehmen.
+
+Über das ✧ oben rechts erreichst du die Einstellungen: dort kannst du deinen
+Namen ändern und eine **Sicherung** exportieren bzw. wiederherstellen – eine
+einzelne JSON-Datei, in der auch die Bilder stecken.
 
 ## Starten
 
@@ -34,33 +39,35 @@ Meldet Expo Go trotzdem „connection appears to be offline“:
 
 ## Expo-Version
 
-Das Projekt liegt bewusst auf **Expo SDK 54**, weil die Expo-Go-App im App Store
-derzeit auf Version 54 steht. Ein neueres SDK lässt sich in Expo Go nicht öffnen –
-es meldet „Project is incompatible with this version of Expo Go“.
-
-Erst wenn im App Store eine neuere Expo Go erscheint, lohnt ein Upgrade:
+Das Projekt liegt auf **Expo SDK 57** – derselben Version wie die Expo-Go-App im
+App Store. Die beiden müssen zusammenpassen: Meldet Expo Go „Project is
+incompatible with this version of Expo Go“, hat sich Expo Go auf dem Handy
+aktualisiert und das Projekt muss nachziehen:
 
 ```bash
-npx expo install expo@latest && npx expo install --fix
+npx expo install expo@latest && npx expo install --fix && npx expo-doctor
 ```
+
+Danach den Dev-Server einmal neu starten (Ctrl+C, dann wieder `npm start`) –
+ein laufender Server kennt die neuen Pakete sonst nicht.
 
 ## Aufbau
 
 | Datei | Zweck |
 | --- | --- |
-| `App.tsx` | Zustand, Navigation zwischen den vier Ansichten, Hintergrund |
-| `src/storage.ts` | Speichern in AsyncStorage, Bilder im App-Verzeichnis |
+| `App.tsx` | Zustand, Navigation zwischen den Ansichten, Android-Zurück-Taste, Hintergrund |
+| `src/storage.ts` | Speichern in AsyncStorage, Bilder im App-Verzeichnis, Sicherung (Export/Import) |
 | `src/bottleLayout.ts` | Plätze und Größe der Leuchtkugeln im Flaschenbauch |
 | `src/components/BottleGlass.tsx` | Die Flasche als SVG (Rückseite und Glas-Vorderseite) |
 | `src/components/FloatingItem.tsx` | Eine schwebende Erinnerung |
 | `src/components/Starfield.tsx` | Sternenhimmel |
-| `src/screens/` | Begrüßung, Flasche, Hinzufügen, Detailansicht |
+| `src/screens/` | Begrüßung, Flasche, Hinzufügen/Bearbeiten, Detailansicht, Einstellungen |
 
 Alle Daten bleiben auf dem Gerät – es gibt kein Backend und keine Anmeldung.
 
 ## Gestaltung
 
-Die Flasche lebt in einem 200×320-Koordinatensystem (`VB_W`/`VB_H`). `CAVITY`
+Die Flasche lebt in einem 200×300-Koordinatensystem (`VB_W`/`VB_H`). `CAVITY`
 beschreibt den Innenraum; `planLayout` verteilt die Kugeln darin nach einem
 Sonnenblumen-Muster und passt ihre Größe so an, dass sie sich nie berühren und
 nicht über das Glas hinausragen – egal ob eine oder fünfzig Erinnerungen drin sind.

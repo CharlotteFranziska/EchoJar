@@ -3,8 +3,10 @@ import { CAVITY } from './components/BottleGlass';
 export type Point = { x: number; y: number };
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const MAX_SIZE = 46;
-const MIN_SIZE = 13;
+const MAX_SIZE = 64;
+const MIN_SIZE = 28;
+/** > 1: Kugeln duerfen sich leicht ueberlappen, wie echte Blasen in einem Glas. */
+const OVERLAP = 1.38;
 
 /** Sonnenblumen-Muster: n Punkte gleichmaessig in einer Ellipse. */
 function spiral(n: number, rx: number, ry: number): Point[] {
@@ -34,8 +36,9 @@ function closestPair(points: Point[]): number {
  *
  * Groesse und Plaetze haengen voneinander ab: grosse Kugeln brauchen einen
  * kleineren Innenraum (Abstand zur Glaswand), was die Kugeln wieder enger
- * zusammenruecken laesst. Ein paar Durchlaeufe finden den stabilen Punkt,
- * bei dem sich keine zwei Kugeln beruehren.
+ * zusammenruecken laesst. Ein paar Durchlaeufe finden den stabilen Punkt;
+ * dabei duerfen sich Nachbarn leicht ueberlappen (OVERLAP), damit die
+ * Kugeln auch bei vielen Eintraegen gross bleiben.
  */
 export function planLayout(count: number): { size: number; points: Point[] } {
   if (count <= 0) return { size: 0, points: [] };
@@ -44,7 +47,7 @@ export function planLayout(count: number): { size: number; points: Point[] } {
   if (count > 1) {
     for (let pass = 0; pass < 5; pass++) {
       const probe = spiral(count, CAVITY.rx - size / 2, CAVITY.ry - size / 2);
-      const next = Math.max(MIN_SIZE, Math.min(MAX_SIZE, closestPair(probe) * 0.92));
+      const next = Math.max(MIN_SIZE, Math.min(MAX_SIZE, closestPair(probe) * OVERLAP));
       const settled = Math.abs(next - size) < 0.4;
       size = next;
       if (settled) break;

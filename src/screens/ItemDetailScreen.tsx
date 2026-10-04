@@ -6,6 +6,7 @@ import type { BottleItem } from '../types';
 type Props = {
   item: BottleItem;
   onClose: () => void;
+  onEdit: (id: string) => void;
   onDelete: (id: string) => void;
 };
 
@@ -21,7 +22,7 @@ function formatDate(ts: number): string {
   }
 }
 
-export default function ItemDetailScreen({ item, onClose, onDelete }: Props) {
+export default function ItemDetailScreen({ item, onClose, onEdit, onDelete }: Props) {
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(14)).current;
 
@@ -53,9 +54,14 @@ export default function ItemDetailScreen({ item, onClose, onDelete }: Props) {
         <Pressable onPress={onClose} hitSlop={12}>
           <Text style={styles.close}>Zurück</Text>
         </Pressable>
-        <Pressable onPress={confirmDelete} hitSlop={12}>
-          <Text style={styles.delete}>Löschen</Text>
-        </Pressable>
+        <View style={styles.topActions}>
+          <Pressable onPress={() => onEdit(item.id)} hitSlop={12}>
+            <Text style={styles.edit}>Bearbeiten</Text>
+          </Pressable>
+          <Pressable onPress={confirmDelete} hitSlop={12}>
+            <Text style={styles.delete}>Löschen</Text>
+          </Pressable>
+        </View>
       </View>
 
       <ScrollView
@@ -98,6 +104,8 @@ const styles = StyleSheet.create({
     paddingBottom: space.xs,
   },
   close: { fontSize: 15, color: colors.muted },
+  topActions: { flexDirection: 'row', gap: space.lg },
+  edit: { fontSize: 15, color: colors.amber },
   delete: { fontSize: 15, color: colors.danger },
   body: { paddingHorizontal: space.lg, paddingBottom: space.xl, paddingTop: space.sm },
   bodyCentered: { flexGrow: 1, justifyContent: 'center' },
