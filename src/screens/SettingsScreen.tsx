@@ -13,19 +13,20 @@ import {
   View,
 } from 'react-native';
 import { buildBackupFile, readBackupFile } from '../storage';
+import { plural } from '../text';
 import { colors, space, type } from '../theme';
-import type { BottleItem, Profile } from '../types';
+import type { Memory, Profile } from '../types';
 
 type Props = {
   profile: Profile;
-  items: BottleItem[];
+  memories: Memory[];
   onRename: (name: string) => void;
-  /** Bekommt die Eintraege aus der Sicherung; gibt zurueck, wie viele neu waren. */
-  onRestore: (restored: BottleItem[]) => Promise<number>;
+  /** Bekommt die Erinnerungen aus der Sicherung; gibt zurück, wie viele neu waren. */
+  onRestore: (restored: Memory[]) => number;
   onClose: () => void;
 };
 
-export default function SettingsScreen({ profile, items, onRename, onRestore, onClose }: Props) {
+export default function SettingsScreen({ profile, memories, onRename, onRestore, onClose }: Props) {
   const [name, setName] = useState(profile.name);
   const [busy, setBusy] = useState(false);
 
@@ -42,10 +43,13 @@ export default function SettingsScreen({ profile, items, onRename, onRestore, on
     setBusy(true);
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Teilen nicht möglich', 'Auf diesem Gerät steht kein Teilen-Dialog zur Verfügung.');
+        Alert.alert(
+          'Teilen nicht möglich',
+          'Auf diesem Gerät steht kein Teilen-Dialog zur Verfügung.'
+        );
         return;
       }
-      const file = await buildBackupFile(profile, items);
+      const file = await buildBackupFile(profile, memories);
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/json',
         dialogTitle: 'Sicherung deiner Flasche',
@@ -70,19 +74,21 @@ export default function SettingsScreen({ profile, items, onRename, onRestore, on
       if (picked.canceled || !picked.assets?.length) return;
 
       const restored = await readBackupFile(picked.assets[0].uri);
-      const added = await onRestore(restored);
+      const added = onRestore(restored);
       Alert.alert(
         'Wiederhergestellt',
         added === 0
           ? 'Alle Erinnerungen aus der Sicherung sind schon in deiner Flasche.'
-          : added === 1
-            ? 'Eine Erinnerung ist zurück in deiner Flasche.'
-            : `${added} Erinnerungen sind zurück in deiner Flasche.`
+          : plural(
+              added,
+              'Eine Erinnerung ist zurück in deiner Flasche.',
+              '# Erinnerungen sind zurück in deiner Flasche.'
+            )
       );
     } catch {
       Alert.alert(
         'Das hat nicht geklappt',
-        'Die Datei ist keine Sicherung aus der Hexenflasche oder konnte nicht gelesen werden.'
+        'Die Datei ist keine EchoJar-Sicherung oder konnte nicht gelesen werden.'
       );
     } finally {
       setBusy(false);
@@ -130,9 +136,9 @@ export default function SettingsScreen({ profile, items, onRename, onRestore, on
 
         <Text style={[type.label, styles.sectionLabel]}>Sicherung</Text>
         <Text style={[type.hint, styles.sectionHint]}>
-          Alles bleibt auf deinem Gerät. Damit nichts verloren geht, wenn das Handy
-          wegkommt oder die App gelöscht wird, kannst du eine Sicherungsdatei
-          exportieren – mit allen Bildern und Worten – und sie später wieder einlesen.
+          Alles bleibt auf deinem Gerät. Damit nichts verloren geht, wenn das Handy wegkommt oder
+          die App gelöscht wird, kannst du eine Sicherungsdatei exportieren – mit allen Bildern und
+          Worten – und sie später wieder einlesen.
         </Text>
 
         <Pressable
@@ -142,11 +148,13 @@ export default function SettingsScreen({ profile, items, onRename, onRestore, on
         >
           <Text style={styles.cardTitle}>Sicherung exportieren</Text>
           <Text style={styles.cardHint}>
-            {items.length === 0
+            {memories.length === 0
               ? 'Deine Flasche ist noch leer – exportiert wird trotzdem.'
-              : items.length === 1
-                ? 'Eine Erinnerung als Datei teilen oder ablegen.'
-                : `${items.length} Erinnerungen als Datei teilen oder ablegen.`}
+              : plural(
+                  memories.length,
+                  'Eine Erinnerung als Datei teilen oder ablegen.',
+                  '# Erinnerungen als Datei teilen oder ablegen.'
+                )}
           </Text>
         </Pressable>
 

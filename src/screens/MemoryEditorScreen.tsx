@@ -13,34 +13,33 @@ import {
   View,
 } from 'react-native';
 import { colors, space, type } from '../theme';
-import type { BottleItem, ItemType } from '../types';
+import type { Memory, MemoryDraft, MemoryType } from '../types';
 
-type Draft = { type: ItemType; uri?: string; text: string; label: string };
 type Props = {
   onCancel: () => void;
-  onSave: (draft: { type: ItemType; uri?: string; text: string; label: string }) => void;
+  onSave: (draft: MemoryDraft) => void;
   /** Wenn gesetzt: eine bestehende Erinnerung wird bearbeitet statt neu angelegt. */
-  initial?: BottleItem;
+  initial?: Memory;
 };
 
-export default function AddItemScreen({ onCancel, onSave, initial }: Props) {
-  const [mode, setMode] = useState<ItemType | null>(initial ? initial.type : null);
-  const [draft, setDraft] = useState<Draft>(
+export default function MemoryEditorScreen({ onCancel, onSave, initial }: Props) {
+  const [mode, setMode] = useState<MemoryType | null>(initial ? initial.type : null);
+  const [draft, setDraft] = useState<MemoryDraft>(
     initial
       ? { type: initial.type, uri: initial.uri, text: initial.text ?? '', label: initial.label }
       : { type: 'text', text: '', label: '' }
   );
 
-  const applyAsset = (uri: string) => {
+  const selectPhoto = (uri: string) => {
     setMode('photo');
     setDraft((d) => ({ ...d, type: 'photo', uri }));
   };
 
   /**
-   * Der moderne System-Picker braucht keine Foto-Berechtigung mehr -
-   * eine Abfrage wuerde nur Leute aussperren, die den Vollzugriff mal
+   * Der moderne System-Picker braucht keine Foto-Berechtigung mehr –
+   * eine Abfrage würde nur Leute aussperren, die den Vollzugriff mal
    * abgelehnt haben. allowsEditing: so bestimmt man selbst, welcher
-   * quadratische Ausschnitt spaeter in der runden Kugel leuchtet.
+   * quadratische Ausschnitt später in der runden Kugel leuchtet.
    */
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -50,7 +49,7 @@ export default function AddItemScreen({ onCancel, onSave, initial }: Props) {
       aspect: [1, 1],
     });
     if (result.canceled || !result.assets?.length) return;
-    applyAsset(result.assets[0].uri);
+    selectPhoto(result.assets[0].uri);
   };
 
   const takePhoto = async () => {
@@ -68,16 +67,16 @@ export default function AddItemScreen({ onCancel, onSave, initial }: Props) {
       aspect: [1, 1],
     });
     if (result.canceled || !result.assets?.length) return;
-    applyAsset(result.assets[0].uri);
+    selectPhoto(result.assets[0].uri);
   };
 
   const canSave =
-    mode === 'photo' ? Boolean(draft.uri) : mode === 'text' ? draft.text.trim().length > 0 : false;
+    (mode === 'photo' && Boolean(draft.uri)) || (mode === 'text' && draft.text.trim().length > 0);
 
   const save = () => {
     if (!canSave || !mode) return;
     const text = draft.text.trim();
-    // Kein Ersatz-Titel: sonst stuende im Detail derselbe Text doppelt.
+    // Kein Ersatz-Titel: sonst stünde im Detail derselbe Text doppelt.
     const label = draft.label.trim();
     onSave({ type: mode, uri: draft.uri, text, label });
   };

@@ -14,7 +14,7 @@ export const colors = {
   danger: '#D9737A',
 };
 
-/** Serifen fuer Ueberschriften geben der App einen ruhigen, buchartigen Ton. */
+/** Serifen für Überschriften geben der App einen ruhigen, buchartigen Ton. */
 export const fonts = {
   serif: Platform.select({ ios: 'Georgia', android: 'serif', default: 'serif' }) as string,
   sans: Platform.select({ ios: 'System', android: 'sans-serif', default: 'System' }) as string,

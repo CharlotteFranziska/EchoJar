@@ -1,9 +1,9 @@
-# Hexenflasche
+# EchoJar
 
 Eine React-Native-App (Expo) für die Dinge, die einen tragen.
 
 Beim ersten Start gibst du deinen Namen ein und wirst damit begrüßt. Danach steht
-eine Hexenflasche im Sternenhimmel: Was du hineinlegst – Bilder (aus der Galerie
+ein Glas im Sternenhimmel: Was du hineinlegst – Bilder (aus der Galerie
 oder frisch mit der Kamera aufgenommen), Worte, Ziele – schwebt als Leuchtkugel
 darin und lässt sich jederzeit antippen, bearbeiten oder wieder herausnehmen.
 
@@ -33,8 +33,8 @@ länger – auf „Tunnel ready“ warten, dann erst den QR-Code scannen.
 
 Meldet Expo Go trotzdem „connection appears to be offline“:
 
-- Auf dem iPhone unter *Einstellungen → Datenschutz & Sicherheit → Lokales
-  Netzwerk* den Zugriff für Expo Go erlauben. Ohne diese Freigabe darf Expo Go
+- Auf dem iPhone unter _Einstellungen → Datenschutz & Sicherheit → Lokales
+  Netzwerk_ den Zugriff für Expo Go erlauben. Ohne diese Freigabe darf Expo Go
   keine Geräte im eigenen Netz ansprechen.
 
 ## Expo-Version
@@ -53,21 +53,34 @@ ein laufender Server kennt die neuen Pakete sonst nicht.
 
 ## Aufbau
 
-| Datei | Zweck |
-| --- | --- |
-| `App.tsx` | Zustand, Navigation zwischen den Ansichten, Android-Zurück-Taste, Hintergrund |
-| `src/storage.ts` | Speichern in AsyncStorage, Bilder im App-Verzeichnis, Sicherung (Export/Import) |
-| `src/bottleLayout.ts` | Plätze und Größe der Leuchtkugeln im Flaschenbauch |
-| `src/components/BottleGlass.tsx` | Die Flasche als SVG (Rückseite und Glas-Vorderseite) |
-| `src/components/FloatingItem.tsx` | Eine schwebende Erinnerung |
-| `src/components/Starfield.tsx` | Sternenhimmel |
-| `src/screens/` | Begrüßung, Flasche, Hinzufügen/Bearbeiten, Detailansicht, Einstellungen |
+| Datei                            | Zweck                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `App.tsx`                        | Navigation zwischen den Ansichten, Android-Zurück-Taste, Hintergrund     |
+| `src/hooks/useMemories.ts`       | Erinnerungen anlegen, ändern, löschen, wiederherstellen – samt Speichern |
+| `src/hooks/useProfile.ts`        | Der Name, mit dem die App begrüßt                                        |
+| `src/storage.ts`                 | AsyncStorage, Bilder im App-Verzeichnis, Sicherung (Export/Import)       |
+| `src/bottleLayout.ts`            | Plätze und Größe der Kugeln im Flaschenbauch                             |
+| `src/components/BottleGlass.tsx` | Die Flasche als SVG (Rückseite und Glas-Vorderseite)                     |
+| `src/components/MemoryOrb.tsx`   | Eine schwebende Erinnerung als leuchtende Kugel                          |
+| `src/components/Starfield.tsx`   | Sternenhimmel                                                            |
+| `src/screens/`                   | Begrüßung, Flasche, Editor, Detailansicht, Einstellungen                 |
 
 Alle Daten bleiben auf dem Gerät – es gibt kein Backend und keine Anmeldung.
 
 ## Gestaltung
 
-Die Flasche lebt in einem 200×300-Koordinatensystem (`VB_W`/`VB_H`). `CAVITY`
-beschreibt den Innenraum; `planLayout` verteilt die Kugeln darin nach einem
-Sonnenblumen-Muster und passt ihre Größe so an, dass sie sich nie berühren und
-nicht über das Glas hinausragen – egal ob eine oder fünfzig Erinnerungen drin sind.
+Die Flasche lebt in einem 200×266-Koordinatensystem (`VIEWBOX_WIDTH`/`VIEWBOX_HEIGHT`).
+`CAVITY` beschreibt den Innenraum; `planLayout` verteilt die Kugeln darin nach einem
+Sonnenblumen-Muster und passt ihre Größe so an, dass sie sich höchstens leicht überlappen
+und nicht über das Glas hinausragen – egal ob eine oder fünfzig Erinnerungen drin sind.
+
+## Entwickeln
+
+```bash
+npm run typecheck   # TypeScript prüfen
+npm run format      # Code mit Prettier formatieren
+```
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE).

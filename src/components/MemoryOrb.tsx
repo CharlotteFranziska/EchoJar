@@ -2,10 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text } from 'react-native';
 import { colors, fonts } from '../theme';
-import type { BottleItem } from '../types';
+import type { Memory } from '../types';
 
 type Props = {
-  item: BottleItem;
+  memory: Memory;
   index: number;
   size: number;
   left: number;
@@ -22,13 +22,13 @@ const TINTS: [string, string][] = [
 ];
 
 /**
- * Kuerzt den Text so, dass er in die Leuchtkugel passt, ohne mitten im Wort
- * umzubrechen. Kleine Kugeln (viele Eintraege) bekommen nur ein kurzes Wort.
+ * Kürzt den Text so, dass er in die Kugel passt, ohne mitten im Wort
+ * umzubrechen. Kleine Kugeln (viele Erinnerungen) bekommen nur ein kurzes Wort.
  */
-function condense(source: string, tiny: boolean): string {
+function shortenForOrb(source: string, small: boolean): string {
   const words = source.trim().split(/\s+/).filter(Boolean);
   if (!words.length) return '';
-  if (tiny) {
+  if (small) {
     const first = words[0];
     return first.length > 5 ? `${first.slice(0, 4)}…` : first;
   }
@@ -37,12 +37,12 @@ function condense(source: string, tiny: boolean): string {
   return joined.length > 18 ? `${joined.slice(0, 17)}…` : joined;
 }
 
-export default function FloatingItem({ item, index, size, left, top, onPress }: Props) {
+export default function MemoryOrb({ memory, index, size, left, top, onPress }: Props) {
   const drift = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(0)).current;
   const appear = useRef(new Animated.Value(0)).current;
 
-  /** Kugeln schweben nacheinander ein - belohnt besonders das Hineinlegen. */
+  /** Kugeln schweben nacheinander ein – belohnt besonders das Hineinlegen. */
   useEffect(() => {
     const intro = Animated.sequence([
       Animated.delay(120 + index * 70),
@@ -73,10 +73,10 @@ export default function FloatingItem({ item, index, size, left, top, onPress }: 
   }, [drift, index]);
 
   const tint = useMemo(() => TINTS[index % TINTS.length], [index]);
-  const tiny = size < 40;
-  const glowWord = useMemo(
-    () => condense(item.label || item.text || '', tiny),
-    [item.label, item.text, tiny]
+  const small = size < 40;
+  const orbLabel = useMemo(
+    () => shortenForOrb(memory.label || memory.text || '', small),
+    [memory.label, memory.text, small]
   );
 
   const translateY = drift.interpolate({ inputRange: [0, 1], outputRange: [4, -6] });
@@ -112,26 +112,31 @@ export default function FloatingItem({ item, index, size, left, top, onPress }: 
           Animated.spring(press, { toValue: 0, useNativeDriver: true, speed: 30 }).start()
         }
         accessibilityRole="button"
-        accessibilityLabel={item.label || item.text || 'Erinnerung'}
+        accessibilityLabel={memory.label || memory.text || 'Erinnerung'}
         style={[styles.press, { borderRadius: size / 2 }]}
       >
-        {item.type === 'photo' && item.uri ? (
-          <Image source={{ uri: item.uri }} style={styles.fill} resizeMode="cover" />
+        {memory.type === 'photo' && memory.uri ? (
+          <Image source={{ uri: memory.uri }} style={styles.fill} resizeMode="cover" />
         ) : (
-          <LinearGradient colors={tint} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.fill}>
+          <LinearGradient
+            colors={tint}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.fill}
+          >
             <Text
-              numberOfLines={tiny ? 1 : 2}
+              numberOfLines={small ? 1 : 2}
               ellipsizeMode="tail"
               style={{
                 fontFamily: fonts.serif,
-                fontSize: Math.max(8, size * (tiny ? 0.24 : 0.17)),
-                lineHeight: Math.max(10, size * (tiny ? 0.28 : 0.21)),
+                fontSize: Math.max(8, size * (small ? 0.24 : 0.17)),
+                lineHeight: Math.max(10, size * (small ? 0.28 : 0.21)),
                 color: '#1A1030',
                 textAlign: 'center',
                 paddingHorizontal: 3,
               }}
             >
-              {glowWord}
+              {orbLabel}
             </Text>
           </LinearGradient>
         )}

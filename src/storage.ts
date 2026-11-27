@@ -1,21 +1,44 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
-import type { BottleItem, Profile } from './types';
+import type { Memory, Profile } from './types';
 
-const PROFILE_KEY = 'hexenflasche:profile';
-const ITEMS_KEY = 'hexenflasche:items';
+const PROFILE_KEY = 'echojar:profile';
+const MEMORIES_KEY = 'echojar:memories';
 const MEDIA_DIR = 'erinnerungen';
+
+/** Schlüssel aus der Zeit, als die App noch „Hexenflasche“ hieß. */
+const LEGACY_KEYS: Record<string, string> = {
+  [PROFILE_KEY]: 'hexenflasche:profile',
+  [MEMORIES_KEY]: 'hexenflasche:items',
+};
 
 export function makeId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+/**
+ * Liest einen Wert und übernimmt dabei einmalig Daten unter dem alten
+ * Schlüssel. Ohne diesen Schritt wären nach der Umbenennung alle bisherigen
+ * Erinnerungen auf dem Gerät unsichtbar.
+ */
+async function readJson(key: string): Promise<unknown> {
+  const raw = await AsyncStorage.getItem(key);
+  if (raw) return JSON.parse(raw);
+
+  const legacyKey = LEGACY_KEYS[key];
+  const legacyRaw = legacyKey ? await AsyncStorage.getItem(legacyKey) : null;
+  if (!legacyRaw) return null;
+
+  await AsyncStorage.setItem(key, legacyRaw);
+  await AsyncStorage.removeItem(legacyKey);
+  return JSON.parse(legacyRaw);
 }
 
 /* ---------- Profil ---------- */
 
 export async function loadProfile(): Promise<Profile | null> {
   try {
-    const raw = await AsyncStorage.getItem(PROFILE_KEY);
-    return raw ? (JSON.parse(raw) as Profile) : null;
+    return (await readJson(PROFILE_KEY)) as Profile | null;
   } catch {
     return null;
   }
@@ -25,21 +48,19 @@ export async function saveProfile(profile: Profile): Promise<void> {
   await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
 }
 
-/* ---------- Eintraege ---------- */
+/* ---------- Erinnerungen ---------- */
 
-export async function loadItems(): Promise<BottleItem[]> {
+export async function loadMemories(): Promise<Memory[]> {
   try {
-    const raw = await AsyncStorage.getItem(ITEMS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as BottleItem[]) : [];
+    const stored = await readJson(MEMORIES_KEY);
+    return Array.isArray(stored) ? (stored as Memory[]) : [];
   } catch {
     return [];
   }
 }
 
-export async function saveItems(items: BottleItem[]): Promise<void> {
-  await AsyncStorage.setItem(ITEMS_KEY, JSON.stringify(items));
+export async function saveMemories(memories: Memory[]): Promise<void> {
+  await AsyncStorage.setItem(MEMORIES_KEY, JSON.stringify(memories));
 }
 
 /* ---------- Bilder ---------- */
@@ -50,16 +71,19 @@ function mediaDir(): Directory {
   return dir;
 }
 
+function imageExtension(uri: string): string {
+  return (uri.split('?')[0].match(/\.(\w{3,4})$/)?.[1] ?? 'jpg').toLowerCase();
+}
+
 /**
- * Kopiert ein ausgewaehltes Bild in den App-Speicher. Die URI aus dem Picker
- * zeigt in den Cache und kann vom System jederzeit geloescht werden.
- * Schlaegt das Kopieren fehl, wird die Original-URI zurueckgegeben.
+ * Kopiert ein ausgewähltes Bild in den App-Speicher. Die URI aus dem Picker
+ * zeigt in den Cache und kann vom System jederzeit gelöscht werden.
+ * Schlägt das Kopieren fehl, wird die Original-URI zurückgegeben.
  */
 export function persistImage(sourceUri: string, id: string): string {
   try {
-    const ext = (sourceUri.split('?')[0].match(/\.(\w{3,4})$/)?.[1] ?? 'jpg').toLowerCase();
     const source = new File(sourceUri);
-    const target = new File(mediaDir(), `${id}.${ext}`);
+    const target = new File(mediaDir(), `${id}.${imageExtension(sourceUri)}`);
     if (target.exists) target.delete();
     source.copy(target);
     return target.uri;
@@ -74,85 +98,78 @@ export function deleteImage(uri?: string): void {
     const file = new File(uri);
     if (file.exists) file.delete();
   } catch {
-    // Datei ist schon weg - kein Grund, das Loeschen des Eintrags zu blockieren.
+    // Datei ist schon weg – kein Grund, das Löschen der Erinnerung zu blockieren.
   }
 }
 
 /* ---------- Sicherung ---------- */
 
-/** Ein Eintrag in der Sicherungsdatei: das Bild reist als Base64 mit. */
-type BackupItem = Omit<BottleItem, 'uri'> & { imageBase64?: string; imageExt?: string };
+const BACKUP_APP_ID = 'echojar';
+const LEGACY_BACKUP_APP_ID = 'hexenflasche';
+
+/** Eine Erinnerung in der Sicherungsdatei: das Bild reist als Base64 mit. */
+type BackupMemory = Omit<Memory, 'uri'> & { imageBase64?: string; imageExt?: string };
 
 type Backup = {
-  app: 'hexenflasche';
+  app: typeof BACKUP_APP_ID | typeof LEGACY_BACKUP_APP_ID;
   version: 1;
   exportedAt: number;
   profile: Profile | null;
-  items: BackupItem[];
+  items: BackupMemory[];
 };
 
-function imageExt(uri: string): string {
-  return (uri.split('?')[0].match(/\.(\w{3,4})$/)?.[1] ?? 'jpg').toLowerCase();
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
-const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+async function packMemory(memory: Memory): Promise<BackupMemory> {
+  const { uri, ...rest } = memory;
+  if (memory.type !== 'photo' || !uri) return rest;
+  try {
+    const file = new File(uri);
+    if (!file.exists) return rest;
+    return { ...rest, imageBase64: await file.base64(), imageExt: imageExtension(uri) };
+  } catch {
+    // Bild nicht lesbar – die Erinnerung wird ohne Bild gesichert.
+    return rest;
+  }
+}
 
-function base64ToBytes(b64: string): Uint8Array {
-  if (typeof globalThis.atob === 'function') {
-    const binary = globalThis.atob(b64);
-    const bytes = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return bytes;
+function unpackMemory(entry: BackupMemory): Memory {
+  const { imageBase64, imageExt, ...memory } = entry;
+  if (memory.type !== 'photo' || !imageBase64) return memory;
+  try {
+    const target = new File(mediaDir(), `${memory.id}.${imageExt ?? 'jpg'}`);
+    if (!target.exists) {
+      target.create();
+      target.write(base64ToBytes(imageBase64));
+    }
+    return { ...memory, uri: target.uri };
+  } catch {
+    // Bild ließ sich nicht schreiben – die Erinnerung bleibt ohne Bild erhalten.
+    return memory;
   }
-  // Fallback ohne atob (aeltere Umgebungen).
-  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
-  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
-  let o = 0;
-  for (let i = 0; i + 1 < clean.length; i += 4) {
-    const n =
-      (B64.indexOf(clean[i]) << 18) |
-      (B64.indexOf(clean[i + 1]) << 12) |
-      ((B64.indexOf(clean[i + 2]) & 63) << 6) |
-      (B64.indexOf(clean[i + 3]) & 63);
-    out[o++] = (n >> 16) & 255;
-    if (clean[i + 2] !== undefined) out[o++] = (n >> 8) & 255;
-    if (clean[i + 3] !== undefined) out[o++] = n & 255;
-  }
-  return out.subarray(0, o);
 }
 
 /**
- * Baut eine eigenstaendige Sicherungsdatei (JSON) im Cache und gibt sie zurueck.
+ * Baut eine eigenständige Sicherungsdatei (JSON) im Cache und gibt sie zurück.
  * Bilder werden als Base64 eingebettet, damit eine einzige Datei reicht.
  */
-export async function buildBackupFile(profile: Profile | null, items: BottleItem[]): Promise<File> {
-  const packed: BackupItem[] = [];
-  for (const item of items) {
-    const { uri, ...rest } = item;
-    if (item.type === 'photo' && uri) {
-      try {
-        const file = new File(uri);
-        if (file.exists) {
-          packed.push({ ...rest, imageBase64: await file.base64(), imageExt: imageExt(uri) });
-          continue;
-        }
-      } catch {
-        // Bild nicht lesbar - der Eintrag wird ohne Bild gesichert.
-      }
-    }
-    packed.push(rest);
-  }
-
+export async function buildBackupFile(profile: Profile | null, memories: Memory[]): Promise<File> {
   const backup: Backup = {
-    app: 'hexenflasche',
+    app: BACKUP_APP_ID,
     version: 1,
     exportedAt: Date.now(),
     profile,
-    items: packed,
+    // Der Feldname „items“ bleibt, damit ältere Sicherungen lesbar sind.
+    items: await Promise.all(memories.map(packMemory)),
   };
 
-  const stamp = new Date().toISOString().slice(0, 10);
-  const target = new File(Paths.cache, `hexenflasche-sicherung-${stamp}.json`);
+  const date = new Date().toISOString().slice(0, 10);
+  const target = new File(Paths.cache, `echojar-sicherung-${date}.json`);
   if (target.exists) target.delete();
   target.create();
   target.write(JSON.stringify(backup));
@@ -163,29 +180,11 @@ export async function buildBackupFile(profile: Profile | null, items: BottleItem
  * Liest eine Sicherungsdatei und legt eingebettete Bilder wieder im
  * App-Verzeichnis ab. Wirft bei einer Datei, die keine Sicherung ist.
  */
-export async function readBackupFile(uri: string): Promise<BottleItem[]> {
-  const raw = await new File(uri).text();
-  const parsed = JSON.parse(raw) as Partial<Backup>;
-  if (parsed?.app !== 'hexenflasche' || !Array.isArray(parsed.items)) {
-    throw new Error('keine Hexenflaschen-Sicherung');
+export async function readBackupFile(uri: string): Promise<Memory[]> {
+  const parsed = JSON.parse(await new File(uri).text()) as Partial<Backup>;
+  const isOurs = parsed?.app === BACKUP_APP_ID || parsed?.app === LEGACY_BACKUP_APP_ID;
+  if (!isOurs || !Array.isArray(parsed.items)) {
+    throw new Error('keine EchoJar-Sicherung');
   }
-
-  return parsed.items.map((entry) => {
-    const { imageBase64, imageExt: ext, ...item } = entry;
-    let uri_: string | undefined;
-    if (item.type === 'photo' && imageBase64) {
-      try {
-        const target = new File(mediaDir(), `${item.id}.${ext ?? 'jpg'}`);
-        if (!target.exists) {
-          target.create();
-          target.write(base64ToBytes(imageBase64));
-        }
-        uri_ = target.uri;
-      } catch {
-        // Bild liess sich nicht schreiben - Eintrag bleibt ohne Bild erhalten.
-      }
-    }
-    return { ...item, uri: uri_ } as BottleItem;
-  });
+  return parsed.items.map(unpackMemory);
 }
-

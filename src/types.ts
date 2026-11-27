@@ -1,15 +1,24 @@
-export type ItemType = 'photo' | 'text';
+export type MemoryType = 'photo' | 'text';
 
-export type BottleItem = {
+/** Eine Erinnerung im Glas. Die Feldnamen sind so gespeichert – nicht umbenennen. */
+export type Memory = {
   id: string;
-  type: ItemType;
+  type: MemoryType;
   /** Bei 'photo': lokale Datei-URI. Bei 'text': leer. */
   uri?: string;
   /** Bei 'text': der Inhalt. Bei 'photo': optionale Bildunterschrift. */
   text?: string;
-  /** Kurzer Titel / Wort, das im Glas leuchtet. */
+  /** Kurzer Titel – das Wort, das in der Kugel leuchtet. */
   label: string;
   createdAt: number;
+};
+
+/** Was der Editor zurückgibt: eine Erinnerung ohne ID und Zeitstempel. */
+export type MemoryDraft = {
+  type: MemoryType;
+  uri?: string;
+  text: string;
+  label: string;
 };
 
 export type Profile = {

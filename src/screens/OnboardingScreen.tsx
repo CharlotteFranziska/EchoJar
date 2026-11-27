@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import BottleGlass, { VB_H, VB_W } from '../components/BottleGlass';
+import BottleGlass, { VIEWBOX_HEIGHT, VIEWBOX_WIDTH } from '../components/BottleGlass';
 import { colors, space, type } from '../theme';
 
 type Props = { onDone: (name: string) => void };
@@ -88,16 +88,16 @@ export default function OnboardingScreen({ onDone }: Props) {
                 Schön, dass du{'\n'}da bist, {trimmed}.
               </Text>
               <Text style={[type.hint, styles.lead]}>
-                Das hier ist dein Glas. Leg hinein, was dir wichtig ist – Bilder, Worte,
-                Ziele. An dunklen Tagen öffnest du es und siehst wieder, was du hast.
+                Das hier ist dein Glas. Leg hinein, was dir wichtig ist – Bilder, Worte, Ziele. An
+                dunklen Tagen öffnest du es und siehst wieder, was du hast.
               </Text>
 
               <View style={styles.privacy}>
                 <Text style={styles.privacyTitle}>Alles bleibt bei dir</Text>
                 <Text style={styles.privacyText}>
-                  Deine Bilder und Worte werden ausschließlich auf diesem Gerät
-                  gespeichert. Sie werden nirgendwo hochgeladen – es gibt kein Konto,
-                  keinen Server und niemanden, der mitliest.
+                  Deine Bilder und Worte werden ausschließlich auf diesem Gerät gespeichert. Sie
+                  werden nirgendwo hochgeladen – es gibt kein Konto, keinen Server und niemanden,
+                  der mitliest.
                 </Text>
               </View>
 
@@ -117,12 +117,17 @@ export default function OnboardingScreen({ onDone }: Props) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space.lg + 8, paddingVertical: space.lg },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg + 8,
+    paddingVertical: space.lg,
+  },
   headline: { marginTop: space.sm, lineHeight: 40 },
   lead: { marginTop: space.md, maxWidth: 340 },
   bottlePreview: {
     width: PREVIEW_WIDTH,
-    height: (PREVIEW_WIDTH * VB_H) / VB_W,
+    height: (PREVIEW_WIDTH * VIEWBOX_HEIGHT) / VIEWBOX_WIDTH,
     alignSelf: 'center',
     marginBottom: space.md,
   },

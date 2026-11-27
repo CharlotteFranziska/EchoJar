@@ -1,18 +1,27 @@
 import React, { useEffect, useRef } from 'react';
-import { Alert, Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Animated,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { colors, space, type } from '../theme';
-import type { BottleItem } from '../types';
+import type { Memory } from '../types';
 
 type Props = {
-  item: BottleItem;
+  memory: Memory;
   onClose: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
 };
 
-function formatDate(ts: number): string {
+function formatDate(timestamp: number): string {
   try {
-    return new Date(ts).toLocaleDateString('de-DE', {
+    return new Date(timestamp).toLocaleDateString('de-DE', {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -22,7 +31,7 @@ function formatDate(ts: number): string {
   }
 }
 
-export default function ItemDetailScreen({ item, onClose, onEdit, onDelete }: Props) {
+export default function MemoryDetailScreen({ memory, onClose, onEdit, onDelete }: Props) {
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(14)).current;
 
@@ -39,14 +48,14 @@ export default function ItemDetailScreen({ item, onClose, onEdit, onDelete }: Pr
       'Diese Erinnerung wird endgültig gelöscht.',
       [
         { text: 'Behalten', style: 'cancel' },
-        { text: 'Löschen', style: 'destructive', onPress: () => onDelete(item.id) },
+        { text: 'Löschen', style: 'destructive', onPress: () => onDelete(memory.id) },
       ],
       { cancelable: true }
     );
   };
 
-  /** Reine Worte stehen mittig auf der Seite - man soll sie auf sich wirken lassen. */
-  const isPureText = item.type === 'text';
+  /** Reine Worte stehen mittig auf der Seite – man soll sie auf sich wirken lassen. */
+  const isPureText = memory.type === 'text';
 
   return (
     <Animated.View style={[styles.root, { opacity: fade }]}>
@@ -55,7 +64,7 @@ export default function ItemDetailScreen({ item, onClose, onEdit, onDelete }: Pr
           <Text style={styles.close}>Zurück</Text>
         </Pressable>
         <View style={styles.topActions}>
-          <Pressable onPress={() => onEdit(item.id)} hitSlop={12}>
+          <Pressable onPress={() => onEdit(memory.id)} hitSlop={12}>
             <Text style={styles.edit}>Bearbeiten</Text>
           </Pressable>
           <Pressable onPress={confirmDelete} hitSlop={12}>
@@ -69,24 +78,24 @@ export default function ItemDetailScreen({ item, onClose, onEdit, onDelete }: Pr
         showsVerticalScrollIndicator={false}
       >
         <Animated.View style={{ transform: [{ translateY: rise }] }}>
-          {item.type === 'photo' && item.uri && (
-            <Image source={{ uri: item.uri }} style={styles.image} resizeMode="cover" />
+          {memory.type === 'photo' && memory.uri && (
+            <Image source={{ uri: memory.uri }} style={styles.image} resizeMode="cover" />
           )}
 
-          {item.label ? (
+          {memory.label ? (
             <Text style={[type.display, styles.title, isPureText && styles.centered]}>
-              {item.label}
+              {memory.label}
             </Text>
           ) : null}
 
           {isPureText ? (
-            <Text style={[styles.words, styles.centered]}>{item.text}</Text>
-          ) : item.text ? (
-            <Text style={[type.body, styles.caption]}>{item.text}</Text>
+            <Text style={[styles.words, styles.centered]}>{memory.text}</Text>
+          ) : memory.text ? (
+            <Text style={[type.body, styles.caption]}>{memory.text}</Text>
           ) : null}
 
           <Text style={[styles.date, isPureText && styles.centered]}>
-            Hineingelegt am {formatDate(item.createdAt)}
+            Hineingelegt am {formatDate(memory.createdAt)}
           </Text>
         </Animated.View>
       </ScrollView>

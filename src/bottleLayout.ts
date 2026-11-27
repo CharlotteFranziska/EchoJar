@@ -5,10 +5,10 @@ export type Point = { x: number; y: number };
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const MAX_SIZE = 64;
 const MIN_SIZE = 28;
-/** > 1: Kugeln duerfen sich leicht ueberlappen, wie echte Blasen in einem Glas. */
+/** > 1: Kugeln dürfen sich leicht überlappen, wie echte Blasen in einem Glas. */
 const OVERLAP = 1.38;
 
-/** Sonnenblumen-Muster: n Punkte gleichmaessig in einer Ellipse. */
+/** Sonnenblumen-Muster: n Punkte gleichmäßig in einer Ellipse. */
 function spiral(n: number, rx: number, ry: number): Point[] {
   return Array.from({ length: n }, (_, i) => {
     const radius = n === 1 ? 0 : Math.sqrt((i + 0.5) / n);
@@ -32,13 +32,13 @@ function closestPair(points: Point[]): number {
 }
 
 /**
- * Bestimmt Plaetze und Groesse der Leuchtkugeln in Flaschen-Koordinaten.
+ * Bestimmt Plätze und Größe der Kugeln in Flaschen-Koordinaten.
  *
- * Groesse und Plaetze haengen voneinander ab: grosse Kugeln brauchen einen
+ * Größe und Plätze hängen voneinander ab: große Kugeln brauchen einen
  * kleineren Innenraum (Abstand zur Glaswand), was die Kugeln wieder enger
- * zusammenruecken laesst. Ein paar Durchlaeufe finden den stabilen Punkt;
- * dabei duerfen sich Nachbarn leicht ueberlappen (OVERLAP), damit die
- * Kugeln auch bei vielen Eintraegen gross bleiben.
+ * zusammenrücken lässt. Ein paar Durchläufe finden den stabilen Punkt;
+ * dabei dürfen sich Nachbarn leicht überlappen (OVERLAP), damit die
+ * Kugeln auch bei vielen Erinnerungen groß bleiben.
  */
 export function planLayout(count: number): { size: number; points: Point[] } {
   if (count <= 0) return { size: 0, points: [] };

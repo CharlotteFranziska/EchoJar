@@ -10,16 +10,22 @@ import {
   View,
 } from 'react-native';
 import { planLayout } from '../bottleLayout';
-import BottleGlass, { CAVITY, VB_H, VB_W, VB_Y } from '../components/BottleGlass';
-import FloatingItem from '../components/FloatingItem';
+import BottleGlass, {
+  CAVITY,
+  VIEWBOX_HEIGHT,
+  VIEWBOX_TOP,
+  VIEWBOX_WIDTH,
+} from '../components/BottleGlass';
+import MemoryOrb from '../components/MemoryOrb';
+import { plural } from '../text';
 import { colors, space, type } from '../theme';
-import type { BottleItem } from '../types';
+import type { Memory } from '../types';
 
 type Props = {
   name: string;
-  items: BottleItem[];
+  memories: Memory[];
   onAdd: () => void;
-  onOpen: (item: BottleItem) => void;
+  onOpen: (memory: Memory) => void;
   onSettings: () => void;
 };
 
@@ -31,7 +37,7 @@ function greeting(): string {
   return 'Guten Abend';
 }
 
-export default function BottleScreen({ name, items, onAdd, onOpen, onSettings }: Props) {
+export default function BottleScreen({ name, memories, onAdd, onOpen, onSettings }: Props) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const shake = useRef(new Animated.Value(0)).current;
   const shaking = useRef(false);
@@ -51,24 +57,24 @@ export default function BottleScreen({ name, items, onAdd, onOpen, onSettings }:
 
   const bottleWidth = useMemo(() => {
     if (!box.w || !box.h) return 0;
-    return Math.min(box.w, (box.h * VB_W) / VB_H, 400);
+    return Math.min(box.w, (box.h * VIEWBOX_WIDTH) / VIEWBOX_HEIGHT, 400);
   }, [box]);
 
-  const scale = bottleWidth / VB_W;
-  const { size, points } = useMemo(() => planLayout(items.length), [items.length]);
+  const scale = bottleWidth / VIEWBOX_WIDTH;
+  const { size, points } = useMemo(() => planLayout(memories.length), [memories.length]);
 
   /**
-   * Erst schuetteln, dann zeigen: ein gedaempftes Pendeln (abnehmender
-   * Ausschlag), nur transform - laeuft auf dem nativen Treiber. Wer
+   * Erst schütteln, dann zeigen: ein gedämpftes Pendeln (abnehmender
+   * Ausschlag), nur transform – läuft auf dem nativen Treiber. Wer
    * "Bewegung reduzieren" aktiviert hat, bekommt die Erinnerung direkt.
    */
-  const showRandom = () => {
-    if (!items.length || shaking.current) return;
-    const item = items[Math.floor(Math.random() * items.length)];
+  const shakeAndOpenRandom = () => {
+    if (!memories.length || shaking.current) return;
+    const memory = memories[Math.floor(Math.random() * memories.length)];
 
     if (reduceMotion.current) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      onOpen(item);
+      onOpen(memory);
       return;
     }
 
@@ -93,7 +99,7 @@ export default function BottleScreen({ name, items, onAdd, onOpen, onSettings }:
       shake.setValue(0);
       if (finished) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        onOpen(item);
+        onOpen(memory);
       }
     });
   };
@@ -117,37 +123,37 @@ export default function BottleScreen({ name, items, onAdd, onOpen, onSettings }:
         </View>
         <Text style={[type.display, styles.name]}>{name}</Text>
         <Text style={type.hint}>
-          {items.length === 0
+          {memories.length === 0
             ? 'Deine Flasche wartet noch auf den ersten Schatz.'
-            : items.length === 1
-              ? 'Eine Erinnerung leuchtet für dich.'
-              : `${items.length} Erinnerungen leuchten für dich.`}
+            : plural(
+                memories.length,
+                'Eine Erinnerung leuchtet für dich.',
+                '# Erinnerungen leuchten für dich.'
+              )}
         </Text>
       </View>
 
       <View
         style={styles.stage}
-        onLayout={(e) =>
-          setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })
-        }
+        onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       >
         {bottleWidth > 0 && (
           <Animated.View
             style={{
               width: bottleWidth,
-              height: (bottleWidth * VB_H) / VB_W,
+              height: (bottleWidth * VIEWBOX_HEIGHT) / VIEWBOX_WIDTH,
               transform: [{ translateX: shakeShift }, { rotate: shakeRotate }],
             }}
           >
             <BottleGlass width={bottleWidth} layer="back" />
 
-            {items.length === 0 ? (
+            {memories.length === 0 ? (
               <View
                 style={[
                   styles.emptyHint,
                   {
                     left: (CAVITY.cx - CAVITY.rx) * scale,
-                    top: (CAVITY.cy - VB_Y - 24) * scale,
+                    top: (CAVITY.cy - VIEWBOX_TOP - 24) * scale,
                     width: CAVITY.rx * 2 * scale,
                   },
                 ]}
@@ -157,18 +163,18 @@ export default function BottleScreen({ name, items, onAdd, onOpen, onSettings }:
               </View>
             ) : (
               points.map((point, i) => {
-                const px = size * scale;
+                const orbSize = size * scale;
                 return (
-                  <FloatingItem
-                    key={items[i].id}
-                    item={items[i]}
+                  <MemoryOrb
+                    key={memories[i].id}
+                    memory={memories[i]}
                     index={i}
-                    size={px}
-                    left={point.x * scale - px / 2}
-                    top={(point.y - VB_Y) * scale - px / 2}
+                    size={orbSize}
+                    left={point.x * scale - orbSize / 2}
+                    top={(point.y - VIEWBOX_TOP) * scale - orbSize / 2}
                     onPress={() => {
                       Haptics.selectionAsync().catch(() => {});
-                      onOpen(items[i]);
+                      onOpen(memories[i]);
                     }}
                   />
                 );
@@ -190,9 +196,9 @@ export default function BottleScreen({ name, items, onAdd, onOpen, onSettings }:
           <Text style={styles.primaryText}>Etwas hineinlegen</Text>
         </Pressable>
 
-        {items.length > 0 && (
+        {memories.length > 0 && (
           <Pressable
-            onPress={showRandom}
+            onPress={shakeAndOpenRandom}
             style={({ pressed }) => [styles.ghost, pressed && styles.pressed]}
           >
             <Text style={styles.ghostText}>Flasche schütteln</Text>
