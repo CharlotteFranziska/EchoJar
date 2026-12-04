@@ -9,15 +9,16 @@ import {
   Text,
   View,
 } from 'react-native';
-import { planLayout } from '../bottleLayout';
-import BottleGlass, {
+import BottleGlass from '../components/BottleGlass';
+import MemoryOrb from '../components/MemoryOrb';
+import {
   CAVITY,
+  planLayout,
   VIEWBOX_HEIGHT,
   VIEWBOX_TOP,
   VIEWBOX_WIDTH,
-} from '../components/BottleGlass';
-import MemoryOrb from '../components/MemoryOrb';
-import { plural } from '../text';
+} from '../lib/bottleLayout';
+import { plural } from '../lib/text';
 import { colors, space, type } from '../theme';
 import type { Memory } from '../types';
 
@@ -37,9 +38,13 @@ function greeting(): string {
   return 'Guten Abend';
 }
 
+function pickRandom<T>(list: T[]): T {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
 export default function BottleScreen({ name, memories, onAdd, onOpen, onSettings }: Props) {
   const [box, setBox] = useState({ w: 0, h: 0 });
-  const shake = useRef(new Animated.Value(0)).current;
+  const [shake] = useState(() => new Animated.Value(0));
   const shaking = useRef(false);
   const reduceMotion = useRef(false);
 
@@ -70,7 +75,7 @@ export default function BottleScreen({ name, memories, onAdd, onOpen, onSettings
    */
   const shakeAndOpenRandom = () => {
     if (!memories.length || shaking.current) return;
-    const memory = memories[Math.floor(Math.random() * memories.length)];
+    const memory = pickRandom(memories);
 
     if (reduceMotion.current) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});

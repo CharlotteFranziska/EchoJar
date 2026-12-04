@@ -1,14 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  Alert,
-  Animated,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { confirmAction } from '../lib/dialogs';
 import { colors, space, type } from '../theme';
 import type { Memory } from '../types';
 
@@ -32,8 +24,8 @@ function formatDate(timestamp: number): string {
 }
 
 export default function MemoryDetailScreen({ memory, onClose, onEdit, onDelete }: Props) {
-  const fade = useRef(new Animated.Value(0)).current;
-  const rise = useRef(new Animated.Value(14)).current;
+  const [fade] = useState(() => new Animated.Value(0));
+  const [rise] = useState(() => new Animated.Value(14));
 
   useEffect(() => {
     Animated.parallel([
@@ -42,17 +34,15 @@ export default function MemoryDetailScreen({ memory, onClose, onEdit, onDelete }
     ]).start();
   }, [fade, rise]);
 
-  const confirmDelete = () => {
-    Alert.alert(
-      'Aus der Flasche nehmen?',
-      'Diese Erinnerung wird endgültig gelöscht.',
-      [
-        { text: 'Behalten', style: 'cancel' },
-        { text: 'Löschen', style: 'destructive', onPress: () => onDelete(memory.id) },
-      ],
-      { cancelable: true }
-    );
-  };
+  const confirmDelete = () =>
+    confirmAction({
+      title: 'Aus der Flasche nehmen?',
+      message: 'Diese Erinnerung wird endgültig gelöscht.',
+      confirmLabel: 'Löschen',
+      cancelLabel: 'Behalten',
+      destructive: true,
+      onConfirm: () => onDelete(memory.id),
+    });
 
   /** Reine Worte stehen mittig auf der Seite – man soll sie auf sich wirken lassen. */
   const isPureText = memory.type === 'text';

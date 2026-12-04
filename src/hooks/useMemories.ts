@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { deleteImage, loadMemories, makeId, persistImage, saveMemories } from '../storage';
+import { deleteImage, loadMemories, makeId, persistImage, saveMemories } from '../lib/storage';
 import type { Memory, MemoryDraft } from '../types';
 
 /**

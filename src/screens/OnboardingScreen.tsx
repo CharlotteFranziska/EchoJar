@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Animated,
   KeyboardAvoidingView,
@@ -10,7 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import BottleGlass, { VIEWBOX_HEIGHT, VIEWBOX_WIDTH } from '../components/BottleGlass';
+import BottleGlass from '../components/BottleGlass';
+import { VIEWBOX_HEIGHT, VIEWBOX_WIDTH } from '../lib/bottleLayout';
 import { colors, space, type } from '../theme';
 
 type Props = { onDone: (name: string) => void };
@@ -20,7 +21,7 @@ const PREVIEW_WIDTH = 150;
 export default function OnboardingScreen({ onDone }: Props) {
   const [name, setName] = useState('');
   const [step, setStep] = useState<'ask' | 'greet'>('ask');
-  const fade = useRef(new Animated.Value(0)).current;
+  const [fade] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     fade.setValue(0);

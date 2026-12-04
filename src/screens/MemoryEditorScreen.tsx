@@ -1,7 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -12,8 +11,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { showMessage } from '../lib/dialogs';
+import { toStorableWebImage } from '../lib/webImage';
 import { colors, space, type } from '../theme';
 import type { Memory, MemoryDraft, MemoryType } from '../types';
+
+/** Im Browser gibt es keine verlässliche Kamera – dort nur die Dateiauswahl anbieten. */
+const CAN_USE_CAMERA = Platform.OS !== 'web';
 
 type Props = {
   onCancel: () => void;
@@ -30,9 +34,12 @@ export default function MemoryEditorScreen({ onCancel, onSave, initial }: Props)
       : { type: 'text', text: '', label: '' }
   );
 
-  const selectPhoto = (uri: string) => {
+  const selectPhoto = async (result: ImagePicker.ImagePickerResult) => {
+    if (result.canceled || !result.assets?.length) return;
+    const { uri } = result.assets[0];
+    const storableUri = Platform.OS === 'web' ? await toStorableWebImage(uri) : uri;
     setMode('photo');
-    setDraft((d) => ({ ...d, type: 'photo', uri }));
+    setDraft((d) => ({ ...d, type: 'photo', uri: storableUri }));
   };
 
   /**
@@ -48,14 +55,13 @@ export default function MemoryEditorScreen({ onCancel, onSave, initial }: Props)
       allowsEditing: true,
       aspect: [1, 1],
     });
-    if (result.canceled || !result.assets?.length) return;
-    selectPhoto(result.assets[0].uri);
+    await selectPhoto(result);
   };
 
   const takePhoto = async () => {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert(
+      showMessage(
         'Kamera nicht erlaubt',
         'Damit du direkt ein Foto in die Flasche legen kannst, braucht die App Zugriff auf die Kamera.'
       );
@@ -66,8 +72,7 @@ export default function MemoryEditorScreen({ onCancel, onSave, initial }: Props)
       allowsEditing: true,
       aspect: [1, 1],
     });
-    if (result.canceled || !result.assets?.length) return;
-    selectPhoto(result.assets[0].uri);
+    await selectPhoto(result);
   };
 
   const canSave =
@@ -117,14 +122,16 @@ export default function MemoryEditorScreen({ onCancel, onSave, initial }: Props)
               <Text style={styles.choiceHint}>Ein Foto aus deiner Galerie</Text>
             </Pressable>
 
-            <Pressable
-              onPress={takePhoto}
-              style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
-            >
-              <Text style={styles.choiceIcon}>☾</Text>
-              <Text style={styles.choiceTitle}>Ein neues Foto</Text>
-              <Text style={styles.choiceHint}>Jetzt mit der Kamera aufnehmen</Text>
-            </Pressable>
+            {CAN_USE_CAMERA && (
+              <Pressable
+                onPress={takePhoto}
+                style={({ pressed }) => [styles.choice, pressed && styles.pressed]}
+              >
+                <Text style={styles.choiceIcon}>☾</Text>
+                <Text style={styles.choiceTitle}>Ein neues Foto</Text>
+                <Text style={styles.choiceHint}>Jetzt mit der Kamera aufnehmen</Text>
+              </Pressable>
+            )}
 
             <Pressable
               onPress={() => setMode('text')}
@@ -144,9 +151,11 @@ export default function MemoryEditorScreen({ onCancel, onSave, initial }: Props)
               <Pressable onPress={pickImage} hitSlop={8}>
                 <Text style={styles.link}>Anderes Bild wählen</Text>
               </Pressable>
-              <Pressable onPress={takePhoto} hitSlop={8}>
-                <Text style={styles.link}>Neues Foto aufnehmen</Text>
-              </Pressable>
+              {CAN_USE_CAMERA && (
+                <Pressable onPress={takePhoto} hitSlop={8}>
+                  <Text style={styles.link}>Neues Foto aufnehmen</Text>
+                </Pressable>
+              )}
             </View>
 
             <Text style={[type.label, styles.fieldLabel]}>Titel</Text>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { loadProfile, saveProfile } from '../storage';
+import { loadProfile, saveProfile } from '../lib/storage';
 import type { Profile } from '../types';
 
 /** Das Profil (bisher nur der Name). `null` heißt: Begrüßung noch nicht durchlaufen. */

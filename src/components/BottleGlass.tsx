@@ -9,6 +9,7 @@ import Svg, {
   RadialGradient,
   Stop,
 } from 'react-native-svg';
+import { VIEWBOX_HEIGHT, VIEWBOX_TOP, VIEWBOX_WIDTH } from '../lib/bottleLayout';
 
 /**
  * Die Flasche ist die 1:1 übernommene SVG-Vorlage (600er-System) und
@@ -16,14 +17,6 @@ import Svg, {
  * Aufgeteilt in zwei Ebenen, damit die Erinnerungen IM Glas schweben:
  * hinten Glas + Flüssigkeit, vorne Linien, Lichter, Sockel und Korken.
  */
-
-/** Sichtbarer Ausschnitt (SVG-viewBox) in App-Koordinaten. */
-export const VIEWBOX_WIDTH = 200;
-export const VIEWBOX_HEIGHT = 266;
-export const VIEWBOX_TOP = 30;
-
-/** Innenraum, in dem die Erinnerungen schweben dürfen (App-Koordinaten). */
-export const CAVITY = { cx: 100, cy: 207, rx: 72, ry: 60 };
 
 /** 600er-Vorlage -> App-Koordinaten (Flasche mittig, volle Breite). */
 const TEMPLATE_SCALE = 0.5818;

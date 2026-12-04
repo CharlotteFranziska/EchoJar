@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
-import type { Memory, Profile } from './types';
+import { Platform } from 'react-native';
+import type { Memory, Profile } from '../types';
 
 const PROFILE_KEY = 'echojar:profile';
 const MEMORIES_KEY = 'echojar:memories';
@@ -79,8 +80,10 @@ function imageExtension(uri: string): string {
  * Kopiert ein ausgewähltes Bild in den App-Speicher. Die URI aus dem Picker
  * zeigt in den Cache und kann vom System jederzeit gelöscht werden.
  * Schlägt das Kopieren fehl, wird die Original-URI zurückgegeben.
+ * Im Browser gibt es kein Dateisystem; dort ist das Bild schon eine Data-URL.
  */
 export function persistImage(sourceUri: string, id: string): string {
+  if (Platform.OS === 'web') return sourceUri;
   try {
     const source = new File(sourceUri);
     const target = new File(mediaDir(), `${id}.${imageExtension(sourceUri)}`);

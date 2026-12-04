@@ -2,7 +2,6 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import React, { useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,10 +11,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { buildBackupFile, readBackupFile } from '../storage';
-import { plural } from '../text';
+import { showMessage } from '../lib/dialogs';
+import { buildBackupFile, readBackupFile } from '../lib/storage';
+import { plural } from '../lib/text';
 import { colors, space, type } from '../theme';
 import type { Memory, Profile } from '../types';
+
+/** Sicherungen brauchen das Dateisystem des Handys – im Browser gibt es das nicht. */
+const SUPPORTS_BACKUP = Platform.OS !== 'web';
 
 type Props = {
   profile: Profile;
@@ -43,7 +46,7 @@ export default function SettingsScreen({ profile, memories, onRename, onRestore,
     setBusy(true);
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert(
+        showMessage(
           'Teilen nicht möglich',
           'Auf diesem Gerät steht kein Teilen-Dialog zur Verfügung.'
         );
@@ -56,7 +59,7 @@ export default function SettingsScreen({ profile, memories, onRename, onRestore,
         UTI: 'public.json',
       });
     } catch {
-      Alert.alert('Das hat nicht geklappt', 'Die Sicherung konnte nicht erstellt werden.');
+      showMessage('Das hat nicht geklappt', 'Die Sicherung konnte nicht erstellt werden.');
     } finally {
       setBusy(false);
     }
@@ -75,7 +78,7 @@ export default function SettingsScreen({ profile, memories, onRename, onRestore,
 
       const restored = await readBackupFile(picked.assets[0].uri);
       const added = onRestore(restored);
-      Alert.alert(
+      showMessage(
         'Wiederhergestellt',
         added === 0
           ? 'Alle Erinnerungen aus der Sicherung sind schon in deiner Flasche.'
@@ -86,7 +89,7 @@ export default function SettingsScreen({ profile, memories, onRename, onRestore,
             )
       );
     } catch {
-      Alert.alert(
+      showMessage(
         'Das hat nicht geklappt',
         'Die Datei ist keine EchoJar-Sicherung oder konnte nicht gelesen werden.'
       );
@@ -135,39 +138,48 @@ export default function SettingsScreen({ profile, memories, onRename, onRestore,
         )}
 
         <Text style={[type.label, styles.sectionLabel]}>Sicherung</Text>
-        <Text style={[type.hint, styles.sectionHint]}>
-          Alles bleibt auf deinem Gerät. Damit nichts verloren geht, wenn das Handy wegkommt oder
-          die App gelöscht wird, kannst du eine Sicherungsdatei exportieren – mit allen Bildern und
-          Worten – und sie später wieder einlesen.
-        </Text>
+        {SUPPORTS_BACKUP ? (
+          <>
+            <Text style={[type.hint, styles.sectionHint]}>
+              Alles bleibt auf deinem Gerät. Damit nichts verloren geht, wenn das Handy wegkommt
+              oder die App gelöscht wird, kannst du eine Sicherungsdatei exportieren – mit allen
+              Bildern und Worten – und sie später wieder einlesen.
+            </Text>
 
-        <Pressable
-          onPress={exportBackup}
-          disabled={busy}
-          style={({ pressed }) => [styles.card, (pressed || busy) && styles.pressed]}
-        >
-          <Text style={styles.cardTitle}>Sicherung exportieren</Text>
-          <Text style={styles.cardHint}>
-            {memories.length === 0
-              ? 'Deine Flasche ist noch leer – exportiert wird trotzdem.'
-              : plural(
-                  memories.length,
-                  'Eine Erinnerung als Datei teilen oder ablegen.',
-                  '# Erinnerungen als Datei teilen oder ablegen.'
-                )}
-          </Text>
-        </Pressable>
+            <Pressable
+              onPress={exportBackup}
+              disabled={busy}
+              style={({ pressed }) => [styles.card, (pressed || busy) && styles.pressed]}
+            >
+              <Text style={styles.cardTitle}>Sicherung exportieren</Text>
+              <Text style={styles.cardHint}>
+                {memories.length === 0
+                  ? 'Deine Flasche ist noch leer – exportiert wird trotzdem.'
+                  : plural(
+                      memories.length,
+                      'Eine Erinnerung als Datei teilen oder ablegen.',
+                      '# Erinnerungen als Datei teilen oder ablegen.'
+                    )}
+              </Text>
+            </Pressable>
 
-        <Pressable
-          onPress={importBackup}
-          disabled={busy}
-          style={({ pressed }) => [styles.card, (pressed || busy) && styles.pressed]}
-        >
-          <Text style={styles.cardTitle}>Sicherung wiederherstellen</Text>
-          <Text style={styles.cardHint}>
-            Eine Sicherungsdatei auswählen. Was schon in der Flasche ist, bleibt erhalten.
+            <Pressable
+              onPress={importBackup}
+              disabled={busy}
+              style={({ pressed }) => [styles.card, (pressed || busy) && styles.pressed]}
+            >
+              <Text style={styles.cardTitle}>Sicherung wiederherstellen</Text>
+              <Text style={styles.cardHint}>
+                Eine Sicherungsdatei auswählen. Was schon in der Flasche ist, bleibt erhalten.
+              </Text>
+            </Pressable>
+          </>
+        ) : (
+          <Text style={[type.hint, styles.sectionHint]}>
+            In der Browser-Version bleiben deine Erinnerungen nur in diesem Browser gespeichert.
+            Sicherungsdateien gibt es in der App auf dem Handy.
           </Text>
-        </Pressable>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );

@@ -1,6 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Animated, Image, Pressable, StyleSheet, Text } from 'react-native';
+import { shortenForOrb } from '../lib/text';
 import { colors, fonts } from '../theme';
 import type { Memory } from '../types';
 
@@ -21,26 +22,10 @@ const TINTS: [string, string][] = [
   ['#F0D07A', '#A9762C'],
 ];
 
-/**
- * Kürzt den Text so, dass er in die Kugel passt, ohne mitten im Wort
- * umzubrechen. Kleine Kugeln (viele Erinnerungen) bekommen nur ein kurzes Wort.
- */
-function shortenForOrb(source: string, small: boolean): string {
-  const words = source.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return '';
-  if (small) {
-    const first = words[0];
-    return first.length > 5 ? `${first.slice(0, 4)}…` : first;
-  }
-  const clipped = words.slice(0, 3).map((w) => (w.length > 9 ? `${w.slice(0, 8)}…` : w));
-  const joined = clipped.join(' ');
-  return joined.length > 18 ? `${joined.slice(0, 17)}…` : joined;
-}
-
 export default function MemoryOrb({ memory, index, size, left, top, onPress }: Props) {
-  const drift = useRef(new Animated.Value(0)).current;
-  const press = useRef(new Animated.Value(0)).current;
-  const appear = useRef(new Animated.Value(0)).current;
+  const [drift] = useState(() => new Animated.Value(0));
+  const [press] = useState(() => new Animated.Value(0));
+  const [appear] = useState(() => new Animated.Value(0));
 
   /** Kugeln schweben nacheinander ein – belohnt besonders das Hineinlegen. */
   useEffect(() => {

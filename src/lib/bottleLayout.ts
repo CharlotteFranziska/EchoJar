@@ -1,10 +1,21 @@
-import { CAVITY } from './components/BottleGlass';
+/*
+ * Koordinatensystem der Flasche. Alle Werte sind App-Koordinaten; der
+ * Bildschirm skaliert sie später auf die tatsächliche Breite.
+ */
+
+/** Sichtbarer Ausschnitt (SVG-viewBox). */
+export const VIEWBOX_WIDTH = 200;
+export const VIEWBOX_HEIGHT = 266;
+export const VIEWBOX_TOP = 30;
+
+/** Innenraum, in dem die Erinnerungen schweben dürfen (Ellipse). */
+export const CAVITY = { cx: 100, cy: 207, rx: 72, ry: 60 };
 
 export type Point = { x: number; y: number };
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const MAX_SIZE = 64;
-const MIN_SIZE = 28;
+export const MAX_SIZE = 64;
+export const MIN_SIZE = 28;
 /** > 1: Kugeln dürfen sich leicht überlappen, wie echte Blasen in einem Glas. */
 const OVERLAP = 1.38;
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 type Star = { x: number; y: number; size: number; opacity: number; group: number };
@@ -24,7 +24,7 @@ export default function Starfield({ count = 46 }: { count?: number }) {
     }));
   }, [count]);
 
-  const pulses = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
+  const [pulses] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
 
   useEffect(() => {
     const loops = pulses.map((value, i) =>
