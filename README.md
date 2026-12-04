@@ -153,6 +153,8 @@ Danach den Dev-Server neu starten.
 
 </details>
 
-## Lizenz
+## Nutzung
 
-MIT – siehe [LICENSE](LICENSE).
+© 2026 CharlotteFranziska. Alle Rechte vorbehalten.
+
+Der Code ist zum Ansehen hier. Wer Teile davon verwenden möchte, fragt bitte vorher.
