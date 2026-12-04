@@ -1,85 +1,157 @@
 # EchoJar
 
-Eine React-Native-App (Expo) für die Dinge, die einen tragen.
+[![CI](https://github.com/CharlotteFranziska/EchoJar/actions/workflows/ci.yml/badge.svg)](https://github.com/CharlotteFranziska/EchoJar/actions/workflows/ci.yml)
 
-Beim ersten Start gibst du deinen Namen ein und wirst damit begrüßt. Danach steht
-ein Glas im Sternenhimmel: Was du hineinlegst – Bilder (aus der Galerie
-oder frisch mit der Kamera aufgenommen), Worte, Ziele – schwebt als Leuchtkugel
-darin und lässt sich jederzeit antippen, bearbeiten oder wieder herausnehmen.
+Ein Glas für alles, was zählt: Fotos, Worte und Ziele schweben als leuchtende Kugeln in
+einer Flasche unter dem Sternenhimmel. An schlechten Tagen schüttelt man die Flasche
+und bekommt eine zufällige Erinnerung zurück.
 
-Über das ✧ oben rechts erreichst du die Einstellungen: dort kannst du deinen
-Namen ändern und eine **Sicherung** exportieren bzw. wiederherstellen – eine
-einzelne JSON-Datei, in der auch die Bilder stecken.
+**[Live-Demo im Browser öffnen →](https://charlottefranziska.github.io/EchoJar/)**
 
-## Starten
+<p>
+  <img src="docs/screenshots/flasche.jpg" alt="Die Flasche mit fünf Erinnerungen als leuchtende Kugeln" width="280">
+  &nbsp;
+  <img src="docs/screenshots/erinnerung.jpg" alt="Eine geöffnete Erinnerung mit Foto, Titel und Text" width="280">
+</p>
+
+## Funktionen
+
+- **Erinnerungen hineinlegen** – ein Foto aus der Galerie, ein neues Foto mit der Kamera
+  oder einfach Worte; jede Erinnerung bekommt einen kurzen Titel, der in der Kugel leuchtet.
+- **Flasche schütteln** – eine gedämpfte Pendelbewegung, danach öffnet sich eine zufällige
+  Erinnerung. Wer am Gerät „Bewegung reduzieren“ eingeschaltet hat, bekommt sie direkt.
+- **Bearbeiten und Löschen** jeder Erinnerung.
+- **Sicherung** – Export aller Erinnerungen samt Bildern als eine JSON-Datei und
+  Wiederherstellung auf einem neuen Gerät.
+- **Alles bleibt auf dem Gerät** – kein Konto, kein Server, keine Analyse-Tools.
+
+## Technik
+
+| Bereich       | Eingesetzt                                           |
+| ------------- | ---------------------------------------------------- |
+| App           | React Native 0.86, Expo SDK 57, TypeScript (strict)  |
+| Grafik        | react-native-svg, Animated API, expo-linear-gradient |
+| Speicher      | AsyncStorage, expo-file-system                       |
+| Tests         | Jest (jest-expo), React Native Testing Library       |
+| Code-Qualität | ESLint (eslint-config-expo), Prettier                |
+| Auslieferung  | GitHub Actions → GitHub Pages (Web-Version)          |
+
+## Aufbau
+
+```
+App.tsx                 Navigation zwischen den Ansichten, Android-Zurück-Taste
+src/
+├── screens/            Begrüßung, Flasche, Editor, Detailansicht, Einstellungen
+├── components/         BottleGlass (SVG), MemoryOrb (Kugel), Starfield
+├── hooks/              useMemories, useProfile – Zustand samt Speichern
+├── lib/                Logik ohne Oberfläche – hier liegen auch die Tests
+│   ├── bottleLayout.ts   Plätze und Größe der Kugeln
+│   ├── storage.ts        Speichern, Bilder, Sicherung, Datenübernahme
+│   ├── dialogs.ts        Hinweise und Rückfragen für Handy und Browser
+│   ├── webImage.ts       Bilder für die Browser-Version verkleinern
+│   └── text.ts           Einzahl/Mehrzahl, Titel kürzen
+├── theme.ts            Farben, Schriften, Abstände
+└── types.ts            Memory, MemoryDraft, Profile
+```
+
+Die Daten fließen in eine Richtung: Ansichten rufen Funktionen der Hooks auf, die Hooks
+ändern den Zustand, und ein Effekt schreibt jede Änderung über `lib/storage.ts` in den
+Speicher. Die Ansichten selbst wissen nichts davon, wie gespeichert wird.
+
+## Technische Entscheidungen
+
+**Keine Navigations-Bibliothek.** Die App hat fünf Ansichten ohne Verschachtelung. Ein
+kleiner Zustand `Screen` in `App.tsx` reicht dafür und hält die Abhängigkeiten schlank.
+
+**Speichern als Folge, nicht als Aufgabe.** `useMemories` ändert nur den React-Zustand;
+ein `useEffect` speichert jede Änderung. So kann keine Funktion das Speichern vergessen,
+und die Logik bleibt testbar.
+
+**Kugeln im Sonnenblumen-Muster.** `planLayout` verteilt die Kugeln mit dem goldenen
+Winkel gleichmäßig in einer Ellipse. Größe und Abstand hängen voneinander ab (große
+Kugeln brauchen mehr Abstand zur Glaswand), deshalb nähert sich die Berechnung in
+wenigen Durchläufen einem stabilen Wert. Leichtes Überlappen ist erlaubt, damit die
+Kugeln auch bei vielen Erinnerungen lesbar bleiben.
+
+**Zwei SVG-Ebenen.** Die Flasche ist in Rückseite (Glas, Flüssigkeit) und Vorderseite
+(Umriss, Glanzlichter, Korken) geteilt. Die Kugeln liegen dazwischen und schweben so
+sichtbar _im_ Glas.
+
+**Bilder gehören der App.** Ausgewählte Fotos werden ins App-Verzeichnis kopiert, weil
+die Adresse aus der Bildauswahl auf einen Zwischenspeicher zeigt, den das System
+jederzeit leeren darf.
+
+**Eine Sicherungsdatei.** Der Export bettet Bilder als Base64 ein. Das macht die Datei
+größer, aber sie lässt sich ohne Hilfsmittel per Mail, Cloud oder AirDrop verschieben.
+
+**Umbenennung ohne Datenverlust.** Die App hieß früher „Hexenflasche“. Beim Start werden
+Daten unter den alten Speicher-Schlüsseln einmalig übernommen, und alte Sicherungen
+lassen sich weiter einlesen.
+
+**Browser-Version.** Für die Live-Demo läuft dieselbe Codebasis im Browser. Dort gibt es
+kein Dateisystem: Bilder werden verkleinert und direkt mitgespeichert, Hinweisfenster
+nutzen die Browser-Dialoge, und Sicherungsdateien gibt es nur in der Handy-App.
+
+## Tests und Qualität
 
 ```bash
+npm test             # Jest
+npm run lint         # ESLint
+npm run typecheck    # TypeScript
+npm run format       # Prettier
+```
+
+Getestet wird die Logik, bei der Fehler am meisten schaden:
+
+- **Kugel-Layout** – für 1 bis 50 Erinnerungen: jede bekommt einen Platz, keine Kugel ragt
+  aus dem Glas, Größe und Überlappung bleiben in den Grenzen.
+- **Datenübernahme** – alte Daten werden übernommen und aufgeräumt, neue haben Vorrang,
+  kaputter Speicher führt nicht zum Absturz.
+- **Sicherung** – Export und Import mit Bildern, alte Sicherungen, fremde Dateien.
+- **Erinnerungen verwalten** – Anlegen, Ändern, Löschen, Wiederherstellen ohne Duplikate.
+
+Für die Dateisystem-Tests ersetzt `src/test/fakeFileSystem.ts` das echte Dateisystem durch
+eines im Arbeitsspeicher.
+
+Bei jedem Push prüft GitHub Actions Typen, Lint, Formatierung und Tests. Auf `master`
+wird danach die Web-Version gebaut und auf GitHub Pages veröffentlicht.
+
+## Lokal starten
+
+Voraussetzungen: Node.js 22 (LTS) oder neuer und die App **Expo Go** auf dem Handy.
+
+```bash
+npm install
 npm start
 ```
 
-Danach den QR-Code mit **Expo Go** scannen (auf dem iPhone mit der Kamera-App) –
-die App läuft dann direkt auf dem Handy. Alternativ:
+Danach den QR-Code mit Expo Go scannen (auf dem iPhone mit der Kamera-App). Weitere Wege:
 
-- `npm run start:lan` – ohne Tunnel, über das lokale Netz (schnellerer Reload,
-  funktioniert aber nur, wenn Handy und Rechner sich gegenseitig erreichen)
-- `npm run android` – Android-Emulator
-- `npm run ios` – iOS-Simulator (nur macOS)
-- `npm run web` – im Browser (die Bildauswahl funktioniert dort nur eingeschränkt)
+- `npm run web` – im Browser
+- `npm run start:lan` – ohne Tunnel, über das lokale Netz (schneller, aber nur, wenn
+  Handy und Rechner sich gegenseitig erreichen)
+- `npm run android` / `npm run ios` – Emulator bzw. Simulator
 
-`npm start` nutzt bewusst den **Tunnel**: die Verbindung läuft über einen externen
-Dienst statt über das lokale Netz und funktioniert auch dann, wenn Rechner (LAN) und
-Handy (WLAN) sich gegenseitig nicht erreichen. Der erste Start dauert dadurch etwas
-länger – auf „Tunnel ready“ warten, dann erst den QR-Code scannen.
+`npm start` nutzt bewusst den Tunnel: Die Verbindung läuft über einen externen Dienst
+und funktioniert auch, wenn Rechner und Handy in verschiedenen Netzen hängen. Der erste
+Start dauert etwas länger – auf „Tunnel ready“ warten.
 
-Meldet Expo Go trotzdem „connection appears to be offline“:
+<details>
+<summary>Probleme mit Expo Go</summary>
 
-- Auf dem iPhone unter _Einstellungen → Datenschutz & Sicherheit → Lokales
-  Netzwerk_ den Zugriff für Expo Go erlauben. Ohne diese Freigabe darf Expo Go
-  keine Geräte im eigenen Netz ansprechen.
+**„connection appears to be offline“** – auf dem iPhone unter _Einstellungen →
+Datenschutz & Sicherheit → Lokales Netzwerk_ den Zugriff für Expo Go erlauben.
 
-## Expo-Version
-
-Das Projekt liegt auf **Expo SDK 57** – derselben Version wie die Expo-Go-App im
-App Store. Die beiden müssen zusammenpassen: Meldet Expo Go „Project is
-incompatible with this version of Expo Go“, hat sich Expo Go auf dem Handy
-aktualisiert und das Projekt muss nachziehen:
+**„Project is incompatible with this version of Expo Go“** – Expo Go hat sich
+aktualisiert, das Projekt muss nachziehen:
 
 ```bash
 npx expo install expo@latest && npx expo install --fix && npx expo-doctor
 ```
 
-Danach den Dev-Server einmal neu starten (Ctrl+C, dann wieder `npm start`) –
-ein laufender Server kennt die neuen Pakete sonst nicht.
+Danach den Dev-Server neu starten.
 
-## Aufbau
-
-| Datei                            | Zweck                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------ |
-| `App.tsx`                        | Navigation zwischen den Ansichten, Android-Zurück-Taste, Hintergrund     |
-| `src/hooks/useMemories.ts`       | Erinnerungen anlegen, ändern, löschen, wiederherstellen – samt Speichern |
-| `src/hooks/useProfile.ts`        | Der Name, mit dem die App begrüßt                                        |
-| `src/storage.ts`                 | AsyncStorage, Bilder im App-Verzeichnis, Sicherung (Export/Import)       |
-| `src/bottleLayout.ts`            | Plätze und Größe der Kugeln im Flaschenbauch                             |
-| `src/components/BottleGlass.tsx` | Die Flasche als SVG (Rückseite und Glas-Vorderseite)                     |
-| `src/components/MemoryOrb.tsx`   | Eine schwebende Erinnerung als leuchtende Kugel                          |
-| `src/components/Starfield.tsx`   | Sternenhimmel                                                            |
-| `src/screens/`                   | Begrüßung, Flasche, Editor, Detailansicht, Einstellungen                 |
-
-Alle Daten bleiben auf dem Gerät – es gibt kein Backend und keine Anmeldung.
-
-## Gestaltung
-
-Die Flasche lebt in einem 200×266-Koordinatensystem (`VIEWBOX_WIDTH`/`VIEWBOX_HEIGHT`).
-`CAVITY` beschreibt den Innenraum; `planLayout` verteilt die Kugeln darin nach einem
-Sonnenblumen-Muster und passt ihre Größe so an, dass sie sich höchstens leicht überlappen
-und nicht über das Glas hinausragen – egal ob eine oder fünfzig Erinnerungen drin sind.
-
-## Entwickeln
-
-```bash
-npm run typecheck   # TypeScript prüfen
-npm run format      # Code mit Prettier formatieren
-```
+</details>
 
 ## Lizenz
 
