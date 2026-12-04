@@ -12,7 +12,7 @@ import Svg, {
 import { VIEWBOX_HEIGHT, VIEWBOX_TOP, VIEWBOX_WIDTH } from '../lib/bottleLayout';
 
 /**
- * Die Flasche ist die 1:1 übernommene SVG-Vorlage (600er-System) und
+ * Die Flasche ist eine aus eigener Skizze erzeugte SVG-Vorlage (600er-System) und
  * wird per Gruppen-Transform in das App-Koordinatensystem gelegt.
  * Aufgeteilt in zwei Ebenen, damit die Erinnerungen IM Glas schweben:
  * hinten Glas + Flüssigkeit, vorne Linien, Lichter, Sockel und Korken.

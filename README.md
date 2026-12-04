@@ -118,6 +118,14 @@ eines im Arbeitsspeicher.
 Bei jedem Push prüft GitHub Actions Typen, Lint, Formatierung und Tests. Auf `master`
 wird danach die Web-Version gebaut und auf GitHub Pages veröffentlicht.
 
+## Entstehung
+
+EchoJar ist ein privates Projekt, das ich mit dem Coding-Agenten Claude Code entwickelt habe.
+Den Code hat größtenteils der Agent geschrieben. Meine Rolle: Anforderungen, Plan und
+Prioritäten festlegen, Lösungsvorschläge bewerten und entscheiden, Code reviewen, auf echten
+Geräten testen und Qualitätsstandards durchsetzen – Tests, Linting, CI und Dokumentation.
+Die Flaschen-Grafik ist aus einer eigenen, handgemalten Skizze entstanden.
+
 ## Lokal starten
 
 Voraussetzungen: Node.js 22 (LTS) oder neuer und die App **Expo Go** auf dem Handy.
