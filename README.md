@@ -42,7 +42,7 @@ und bekommt eine zufällige Erinnerung zurück.
 App.tsx                 Navigation zwischen den Ansichten, Android-Zurück-Taste
 src/
 ├── screens/            Begrüßung, Flasche, Editor, Detailansicht, Einstellungen
-├── components/         BottleGlass (SVG), MemoryOrb (Kugel), Starfield
+├── components/         BottleGlass (SVG), MemoryOrb (Kugel), Starfield, DesktopFrame
 ├── hooks/              useMemories, useProfile – Zustand samt Speichern
 ├── lib/                Logik ohne Oberfläche – hier liegen auch die Tests
 │   ├── bottleLayout.ts   Plätze und Größe der Kugeln
@@ -90,7 +90,9 @@ lassen sich weiter einlesen.
 
 **Browser-Version.** Für die Live-Demo läuft dieselbe Codebasis im Browser. Dort gibt es
 kein Dateisystem: Bilder werden verkleinert und direkt mitgespeichert, Hinweisfenster
-nutzen die Browser-Dialoge, und Sicherungsdateien gibt es nur in der Handy-App.
+nutzen die Browser-Dialoge, und Sicherungsdateien gibt es nur in der Handy-App. Auf
+breiten Bildschirmen steht die App mittig in einem Rahmen in Handygröße, statt sich über
+die ganze Breite zu ziehen.
 
 ## Tests und Qualität
 
